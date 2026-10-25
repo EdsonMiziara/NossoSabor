@@ -1,0 +1,10 @@
+<span class="stars" aria-hidden="true">
+  @for (fill of stars(); track $index) {
+    <span class="icon" [class.filled]="fill !== 'empty'" [class.is-empty]="fill === 'empty'">{{
+      fill === 'half' ? 'star_half' : 'star'
+    }}</span>
+  }
+</span>
+@if (showValue()) {
+  <span class="value">{{ value() | rating }}</span>
+}

@@ -1,0 +1,111 @@
+using NossoSabor.Application.Abstractions;
+using NossoSabor.Application.Restaurants;
+using NossoSabor.Domain.Common;
+using NossoSabor.Domain.Restaurants;
+using NossoSabor.Domain.Users;
+
+namespace NossoSabor.UnitTests.Application;
+
+internal sealed class FakeUserRepository : IUserRepository
+{
+    public List<User> Users { get; } = [];
+
+    public Task<User?> GetByIdAsync(UserId id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Users.Find(u => u.Id == id));
+
+    public Task<User?> GetByEmailAsync(Email email, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Users.Find(u => u.Email == email));
+
+    public Task<bool> ExistsAsync(Email email, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Users.Exists(u => u.Email == email));
+
+    public void Add(User user) => Users.Add(user);
+}
+
+internal sealed class FakeRestaurantRepository : IRestaurantRepository
+{
+    public List<Restaurant> Restaurants { get; } = [];
+
+    public Task<Restaurant?> GetByIdAsync(RestaurantId id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Restaurants.Find(r => r.Id == id));
+
+    public Task<bool> SlugExistsAsync(Slug slug, RestaurantId? ignoring = null, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Restaurants.Exists(r => r.Slug == slug && r.Id != ignoring));
+
+    public Task<bool> AnyAsync(CancellationToken cancellationToken = default) => Task.FromResult(Restaurants.Count > 0);
+
+    public void Add(Restaurant restaurant) => Restaurants.Add(restaurant);
+
+    public void Remove(Restaurant restaurant) => Restaurants.Remove(restaurant);
+}
+
+/// <summary>Lado de leitura mínimo, montado a partir do repositório fake.</summary>
+internal sealed class FakeRestaurantQueries(FakeRestaurantRepository repository) : IRestaurantQueries
+{
+    public Task<RestaurantDetailDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(repository.Restaurants.Find(r => r.Id.Value == id) is { } r
+            ? new RestaurantDetailDto(r.Id.Value, r.Slug.Value, r.Name, r.Summary, r.Cuisine, r.City, r.Address,
+                (int?)r.PriceLevel, r.CoverImageUrl, r.InstagramUrl, r.MapsUrl, r.VisitedOn, r.AverageRating, [],
+                r.CreatedAt, r.UpdatedAt)
+            : null);
+
+    public Task<RestaurantDetailDto?> GetBySlugAsync(string slug, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public Task<PagedResult<RestaurantSummaryDto>> ListAsync(RestaurantListQuery query, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public Task<IReadOnlyList<string>> GetCuisinesAsync(CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public Task<StatsDto> GetStatsAsync(CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+}
+
+internal sealed class FakeUnitOfWork : IUnitOfWork
+{
+    public int Saves { get; private set; }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken = default)
+    {
+        Saves++;
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class FakeCurrentUser : ICurrentUser
+{
+    public UserId? Id { get; set; }
+}
+
+/// <summary>"Hash" reversível, suficiente para testar o fluxo sem custo de PBKDF2.</summary>
+internal sealed class FakePasswordHasher : IPasswordHasher
+{
+    public string Hash(string password) => $"hashed:{password}";
+
+    public bool Verify(string passwordHash, string password) => passwordHash == Hash(password);
+}
+
+internal sealed class FakeTokenService : ITokenService
+{
+    public AccessToken CreateFor(User user) => new($"token-for-{user.Id}", DateTime.UnixEpoch);
+}
+
+internal sealed class FakeImageStorage : IImageStorage
+{
+    public List<string> Deleted { get; } = [];
+
+    public Task<string> SaveAsync(Stream content, ImageFormat format, CancellationToken cancellationToken = default) =>
+        Task.FromResult($"/uploads/test{format.Extension}");
+
+    public Task DeleteAsync(string url, CancellationToken cancellationToken = default)
+    {
+        Deleted.Add(url);
+        return Task.CompletedTask;
+    }
+}
+
+internal sealed class FixedClock(DateTimeOffset now) : TimeProvider
+{
+    public override DateTimeOffset GetUtcNow() => now;
+}

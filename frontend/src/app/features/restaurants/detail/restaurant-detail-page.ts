@@ -1,0 +1,57 @@
+import { DatePipe } from '@angular/common';
+import { HttpErrorResponse, httpResource } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
+import { Title } from '@angular/platform-browser';
+import { RouterLink } from '@angular/router';
+import { RestaurantsApi } from '../../../core/api/restaurants-api';
+import { AuthStore } from '../../../core/auth/auth-store';
+import { REVIEW_CRITERIA, RestaurantDetail, Review } from '../../../core/models';
+import { ImageUrlPipe, PriceLevelPipe, RatingPipe } from '../../../shared/pipes';
+import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
+import { StarRating } from '../../../shared/ui/star-rating/star-rating';
+
+@Component({
+  selector: 'app-restaurant-detail-page',
+  imports: [RouterLink, DatePipe, ImageUrlPipe, PriceLevelPipe, RatingPipe, StarRating, EmptyState],
+  templateUrl: './restaurant-detail-page.html',
+  styleUrl: './restaurant-detail-page.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class RestaurantDetailPage {
+  private readonly api = inject(RestaurantsApi);
+  protected readonly auth = inject(AuthStore);
+
+  /** Parâmetro de rota :slug */
+  readonly slug = input.required<string>();
+
+  protected readonly restaurant = httpResource<RestaurantDetail>(() =>
+    this.api.urls.bySlug(this.slug()),
+  );
+  protected readonly criteria = REVIEW_CRITERIA;
+
+  protected readonly notFound = computed(() => {
+    const error = this.restaurant.error();
+    return error instanceof HttpErrorResponse && error.status === 404;
+  });
+
+  protected readonly myReview = computed(() => {
+    const userId = this.auth.user()?.id;
+    return this.restaurant.value()?.reviews.find((r) => r.authorId === userId) ?? null;
+  });
+
+  constructor() {
+    const title = inject(Title);
+    effect(() => {
+      const name = this.restaurant.value()?.name;
+      if (name) title.setTitle(`${name} · Nosso Sabor`);
+    });
+  }
+
+  protected hasCriteria(review: Review): boolean {
+    return this.criteria.some((c) => review[c.key] != null);
+  }
+
+  protected initial(name: string): string {
+    return name.trim().charAt(0).toUpperCase();
+  }
+}

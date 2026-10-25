@@ -1,0 +1,32 @@
+using NossoSabor.Application.Common;
+using NossoSabor.Domain.Users;
+
+namespace NossoSabor.Application.Auth;
+
+public sealed record LoginCommand(string Email, string Password);
+
+public sealed record ChangePasswordCommand(string CurrentPassword, string NewPassword);
+
+public sealed record UserDto(Guid Id, string Email, string DisplayName, string? AvatarUrl)
+{
+    public static UserDto From(User user) => new(user.Id.Value, user.Email.Value, user.DisplayName, user.AvatarUrl);
+}
+
+public sealed record AuthResult(string Token, DateTime ExpiresAt, UserDto User);
+
+public static class AuthErrors
+{
+    public const int MinPasswordLength = 8;
+
+    public static readonly Error InvalidCredentials =
+        Error.Unauthorized("auth.invalid_credentials", "E-mail ou senha inválidos.");
+
+    public static readonly Error NotAuthenticated =
+        Error.Unauthorized("auth.not_authenticated", "Faça login para continuar.");
+
+    public static readonly Error WrongCurrentPassword =
+        Error.Validation("auth.wrong_password", "A senha atual está incorreta.");
+
+    public static readonly Error WeakPassword =
+        Error.Validation("auth.weak_password", $"A nova senha deve ter pelo menos {MinPasswordLength} caracteres.");
+}

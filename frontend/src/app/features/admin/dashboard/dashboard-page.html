@@ -1,0 +1,116 @@
+<section class="container admin-page">
+  <header class="admin-header">
+    <div>
+      <span class="eyebrow">Painel</span>
+      <h1>Olá, {{ auth.user()?.displayName }}!</h1>
+    </div>
+    <div class="header-actions">
+      <a routerLink="conta" class="btn btn-ghost btn-sm"
+        ><span class="icon">manage_accounts</span> Minha conta</a
+      >
+      <a routerLink="restaurantes/novo" class="btn"
+        ><span class="icon">add</span> Novo restaurante</a
+      >
+    </div>
+  </header>
+
+  @if (stats.value(); as s) {
+    <div class="kpis">
+      <div class="card kpi">
+        <span class="icon">storefront</span>
+        <div>
+          <strong>{{ s.restaurantCount }}</strong
+          ><small>restaurantes</small>
+        </div>
+      </div>
+      <div class="card kpi">
+        <span class="icon">rate_review</span>
+        <div>
+          <strong>{{ s.reviewCount }}</strong
+          ><small>avaliações</small>
+        </div>
+      </div>
+      <div class="card kpi">
+        <span class="icon">pending_actions</span>
+        <div>
+          <strong>{{ s.restaurantCount - s.reviewedCount }}</strong
+          ><small>sem avaliação</small>
+        </div>
+      </div>
+      <div class="card kpi">
+        <span class="icon filled star">star</span>
+        <div>
+          <strong>{{ s.averageRating | rating }}</strong
+          ><small>média geral</small>
+        </div>
+      </div>
+    </div>
+  }
+
+  <div class="card list">
+    <h2>Restaurantes</h2>
+
+    @if (restaurants.isLoading() && !restaurants.hasValue()) {
+      @for (i of [1, 2, 3]; track i) {
+        <div class="skeleton row-skeleton"></div>
+      }
+    } @else if (restaurants.value()?.items?.length) {
+      <ul>
+        @for (r of restaurants.value()!.items; track r.id) {
+          <li class="item" [class.deleting]="deletingId() === r.id">
+            @if (r.coverImageUrl | imageUrl; as src) {
+              <img [src]="src" [alt]="r.name" loading="lazy" />
+            } @else {
+              <span class="thumb-placeholder icon">restaurant</span>
+            }
+
+            <div class="info">
+              <a [routerLink]="['/restaurantes', r.slug]" class="name">{{ r.name }}</a>
+              <span class="muted"
+                >{{ r.cuisine ?? 'Sem culinária' }} · {{ r.reviewCount }}
+                {{ r.reviewCount === 1 ? 'avaliação' : 'avaliações' }}</span
+              >
+            </div>
+
+            <app-star-rating
+              class="rating"
+              [value]="r.averageRating"
+              size="sm"
+              [showValue]="true"
+            />
+
+            <div class="actions">
+              <a class="btn btn-soft btn-sm" [routerLink]="['restaurantes', r.slug, 'avaliar']">
+                <span class="icon">star</span> Avaliar
+              </a>
+              <a
+                class="btn btn-ghost btn-sm btn-icon"
+                [routerLink]="['restaurantes', r.slug, 'editar']"
+                aria-label="Editar {{ r.name }}"
+              >
+                <span class="icon">edit</span>
+              </a>
+              <button
+                type="button"
+                class="btn btn-danger btn-sm btn-icon"
+                (click)="remove(r)"
+                [disabled]="deletingId() === r.id"
+                [attr.aria-label]="'Excluir ' + r.name"
+              >
+                <span class="icon">delete</span>
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+    } @else {
+      <app-empty-state
+        icon="add_business"
+        title="Nenhum restaurante ainda"
+        description="Cadastre o primeiro lugar que vocês visitaram."
+      >
+        <a routerLink="restaurantes/novo" class="btn btn-sm">Cadastrar restaurante</a>
+      </app-empty-state>
+    }
+  </div>
+</section>

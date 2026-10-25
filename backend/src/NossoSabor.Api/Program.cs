@@ -1,0 +1,48 @@
+using NossoSabor.Api.Web;
+using NossoSabor.Application;
+using NossoSabor.Infrastructure;
+using NossoSabor.Infrastructure.Persistence.Seeding;
+using NossoSabor.Infrastructure.Storage;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services
+    .AddApplication()
+    .AddInfrastructure(builder.Configuration)
+    .AddWebApi(builder.Configuration);
+
+// Uploads locais ficam em wwwroot/uploads, servidos como arquivos estáticos.
+builder.Services.PostConfigure<StorageOptions>(o =>
+{
+    if (string.IsNullOrWhiteSpace(o.Local.RootPath))
+        o.Local.RootPath = Path.Combine(builder.Environment.WebRootPath, "uploads");
+});
+
+var app = builder.Build();
+
+app.UseForwardedHeaders();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
+if (app.Environment.IsDevelopment())
+    app.MapOpenApi();
+else
+    app.UseHsts();
+
+app.UseHttpsRedirection();
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "public, max-age=604800",
+});
+
+app.UseCors();
+app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
+
+app.MapControllers();
+app.MapHealthChecks("/health");
+
+await app.Services.InitializeDatabaseAsync();
+
+await app.RunAsync();

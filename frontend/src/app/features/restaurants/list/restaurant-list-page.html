@@ -1,0 +1,118 @@
+<section class="page-header">
+  <div class="container">
+    <span class="eyebrow">Nosso mapa de sabores</span>
+    <h1>Restaurantes</h1>
+    <p class="muted">Todos os lugares que visitamos, com as nossas notas sinceras.</p>
+
+    <div class="toolbar">
+      <label class="search">
+        <span class="icon" aria-hidden="true">search</span>
+        <span class="visually-hidden">Buscar restaurante</span>
+        <input
+          type="search"
+          placeholder="Buscar por nome, prato ou culinária…"
+          [value]="searchText()"
+          (input)="searchText.set($any($event.target).value)"
+        />
+      </label>
+
+      <label class="sort">
+        <span class="visually-hidden">Ordenar por</span>
+        <select class="select" [value]="sort()" (change)="selectSort($any($event.target).value)">
+          @for (option of sorts; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+    </div>
+
+    @if (cuisines.value().length) {
+      <div class="chips" role="group" aria-label="Filtrar por culinária">
+        <button
+          type="button"
+          class="filter-chip"
+          [class.active]="!culinaria()"
+          (click)="selectCuisine(null)"
+        >
+          Todas
+        </button>
+        @for (cuisine of cuisines.value(); track cuisine) {
+          <button
+            type="button"
+            class="filter-chip"
+            [class.active]="culinaria() === cuisine"
+            [attr.aria-pressed]="culinaria() === cuisine"
+            (click)="selectCuisine(cuisine)"
+          >
+            {{ cuisine }}
+          </button>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+<section class="container results">
+  @if (results.isLoading() && !results.hasValue()) {
+    <div class="grid">
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="skeleton card-skeleton"></div>
+      }
+    </div>
+  } @else if (results.error()) {
+    <app-empty-state
+      icon="cloud_off"
+      title="Não conseguimos carregar os restaurantes"
+      description="Verifique a conexão e tente de novo."
+    >
+      <button class="btn btn-soft btn-sm" (click)="results.reload()">Tentar de novo</button>
+    </app-empty-state>
+  } @else {
+    @let page = results.value();
+    @if (page && page.items.length) {
+      <p class="count" aria-live="polite">
+        {{ page.total }}
+        {{ page.total === 1 ? 'restaurante encontrado' : 'restaurantes encontrados' }}
+      </p>
+      <div class="grid" [class.refreshing]="results.isLoading()">
+        @for (restaurant of page.items; track restaurant.id) {
+          <app-restaurant-card [restaurant]="restaurant" />
+        }
+      </div>
+
+      @if (totalPages() > 1) {
+        <nav class="pagination" aria-label="Paginação">
+          <button
+            class="btn btn-ghost btn-sm"
+            [disabled]="pagina() <= 1"
+            (click)="goToPage(pagina() - 1)"
+          >
+            <span class="icon">chevron_left</span> Anterior
+          </button>
+          <span>Página {{ pagina() }} de {{ totalPages() }}</span>
+          <button
+            class="btn btn-ghost btn-sm"
+            [disabled]="pagina() >= totalPages()"
+            (click)="goToPage(pagina() + 1)"
+          >
+            Próxima <span class="icon">chevron_right</span>
+          </button>
+        </nav>
+      }
+    } @else {
+      <app-empty-state
+        icon="search_off"
+        title="Nenhum restaurante encontrado"
+        [description]="
+          hasFilters()
+            ? 'Tente buscar por outro termo ou remover os filtros.'
+            : 'Ainda não cadastramos nenhum lugar.'
+        "
+      >
+        @if (hasFilters()) {
+          <button class="btn btn-soft btn-sm" (click)="clearFilters()">Limpar filtros</button>
+        }
+      </app-empty-state>
+    }
+  }
+</section>

@@ -1,0 +1,45 @@
+@let r = restaurant();
+<a class="card-link" [class.featured]="featured()" [routerLink]="['/restaurantes', r.slug]">
+  <div class="media">
+    @if (r.coverImageUrl | imageUrl; as src) {
+      <img [src]="src" [alt]="r.name" loading="lazy" />
+    } @else {
+      <div class="placeholder"><span class="icon">restaurant</span></div>
+    }
+
+    @if (r.averageRating != null) {
+      <span class="score" [attr.aria-label]="'Nota ' + r.averageRating">
+        <span class="icon filled">star</span>{{ r.averageRating | rating }}
+      </span>
+    }
+  </div>
+
+  <div class="body">
+    <div class="meta">
+      @if (r.cuisine) {
+        <span>{{ r.cuisine }}</span>
+      }
+      @if (r.city) {
+        <span>· {{ r.city }}</span>
+      }
+      @if (r.priceLevel) {
+        <span class="price">· {{ r.priceLevel | priceLevel }}</span>
+      }
+    </div>
+
+    <h3>{{ r.name }}</h3>
+    <p class="summary">{{ r.summary }}</p>
+
+    <div class="footer">
+      @if (r.reviewCount > 0) {
+        <app-star-rating [value]="r.averageRating" size="sm" />
+        <span class="count"
+          >{{ r.reviewCount }} {{ r.reviewCount === 1 ? 'avaliação' : 'avaliações' }}</span
+        >
+      } @else {
+        <span class="pending"><span class="icon">schedule</span> Avaliação em breve</span>
+      }
+      <span class="icon arrow" aria-hidden="true">arrow_forward</span>
+    </div>
+  </div>
+</a>

@@ -1,0 +1,32 @@
+<div
+  class="rating"
+  role="slider"
+  tabindex="0"
+  [attr.aria-label]="label()"
+  [attr.aria-valuemin]="0.5"
+  [attr.aria-valuemax]="5"
+  [attr.aria-valuenow]="value()"
+  [attr.aria-valuetext]="value() == null ? 'Sem nota' : (value() | rating) + ' de 5'"
+  [attr.aria-disabled]="disabled()"
+  (keydown)="onKeydown($event)"
+  (blur)="onTouched()"
+  (mouseleave)="hover.set(null)"
+>
+  @for (star of stars; track star) {
+    <span
+      class="star icon"
+      [class.filled]="fillOf(star) !== 'empty'"
+      [class.is-empty]="fillOf(star) === 'empty'"
+      (mousemove)="hover.set(valueAt(star, $event))"
+      (click)="select(valueAt(star, $event))"
+      >{{ fillOf(star) === 'half' ? 'star_half' : 'star' }}</span
+    >
+  }
+  <span class="value">{{ shown() ? (shown() | rating) : '–' }}</span>
+</div>
+
+@if (clearable() && value() != null && !disabled()) {
+  <button type="button" class="clear" (click)="select(null)" aria-label="Limpar nota">
+    <span class="icon">close</span>
+  </button>
+}

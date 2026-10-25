@@ -1,0 +1,33 @@
+:host {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  --star-size: 1.15rem;
+}
+
+:host(.size-sm) {
+  --star-size: 0.95rem;
+}
+
+:host(.size-lg) {
+  --star-size: 1.6rem;
+}
+
+.stars {
+  display: inline-flex;
+  color: var(--star);
+}
+
+.icon {
+  font-size: var(--star-size);
+}
+
+.is-empty {
+  color: color-mix(in srgb, var(--ink-muted) 45%, transparent);
+}
+
+.value {
+  font-weight: 700;
+  font-size: calc(var(--star-size) * 0.85);
+  font-variant-numeric: tabular-nums;
+}

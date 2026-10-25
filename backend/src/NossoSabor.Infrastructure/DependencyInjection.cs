@@ -1,0 +1,63 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using NossoSabor.Application.Abstractions;
+using NossoSabor.Application.Restaurants;
+using NossoSabor.Domain.Common;
+using NossoSabor.Domain.Restaurants;
+using NossoSabor.Domain.Users;
+using NossoSabor.Infrastructure.Persistence;
+using NossoSabor.Infrastructure.Persistence.Seeding;
+using NossoSabor.Infrastructure.Security;
+using NossoSabor.Infrastructure.Storage;
+
+namespace NossoSabor.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        AddPersistence(services, configuration);
+        AddSecurity(services, configuration);
+        AddStorage(services, configuration);
+        return services;
+    }
+
+    private static void AddPersistence(IServiceCollection services, IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("Default")
+            ?? throw new InvalidOperationException("Connection string 'Default' não configurada.");
+
+        services.AddDbContext<AppDbContext>(options =>
+            options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure()));
+
+        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IRestaurantRepository, RestaurantRepository>();
+        services.AddScoped<IRestaurantQueries, RestaurantQueries>();
+
+        services.AddOptions<SeedOptions>().Bind(configuration.GetSection(SeedOptions.Section));
+    }
+
+    private static void AddSecurity(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.Section))
+            .Validate(o => o.Key.Length >= JwtOptions.MinKeyLength, $"Jwt:Key precisa ter pelo menos {JwtOptions.MinKeyLength} caracteres.")
+            .ValidateOnStart();
+
+        services.AddSingleton<ITokenService, JwtTokenService>();
+        services.AddSingleton<IPasswordHasher, PasswordHasher>();
+    }
+
+    private static void AddStorage(IServiceCollection services, IConfiguration configuration)
+    {
+        var section = configuration.GetSection(StorageOptions.Section);
+        services.AddOptions<StorageOptions>().Bind(section);
+
+        if (section.GetValue<StorageProvider>(nameof(StorageOptions.Provider)) == StorageProvider.AzureBlob)
+            services.AddSingleton<IImageStorage, BlobImageStorage>();
+        else
+            services.AddSingleton<IImageStorage, LocalImageStorage>();
+    }
+}

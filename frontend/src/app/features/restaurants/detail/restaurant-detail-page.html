@@ -1,0 +1,175 @@
+@if (restaurant.isLoading() && !restaurant.hasValue()) {
+  <div class="container loading">
+    <div class="skeleton hero-skeleton"></div>
+    <div class="skeleton line"></div>
+    <div class="skeleton line short"></div>
+  </div>
+} @else if (notFound()) {
+  <div class="container section">
+    <app-empty-state
+      icon="wrong_location"
+      title="Restaurante não encontrado"
+      description="Talvez o endereço tenha mudado."
+    >
+      <a routerLink="/restaurantes" class="btn btn-soft btn-sm">Ver todos os restaurantes</a>
+    </app-empty-state>
+  </div>
+} @else if (restaurant.error()) {
+  <div class="container section">
+    <app-empty-state icon="cloud_off" title="Não conseguimos carregar este restaurante">
+      <button class="btn btn-soft btn-sm" (click)="restaurant.reload()">Tentar de novo</button>
+    </app-empty-state>
+  </div>
+} @else if (restaurant.value(); as r) {
+  <!-- ===== Capa ===== -->
+  <section class="container hero-wrap">
+    <div class="hero">
+      @if (r.coverImageUrl | imageUrl; as src) {
+        <img class="cover" [src]="src" [alt]="r.name" />
+      }
+      <div class="hero-overlay">
+        <div class="hero-content fade-up">
+          <a routerLink="/restaurantes" class="back"
+            ><span class="icon">arrow_back</span> Restaurantes</a
+          >
+          <div class="tags">
+            @if (r.cuisine) {
+              <span class="tag">{{ r.cuisine }}</span>
+            }
+            @if (r.city) {
+              <span class="tag"><span class="icon">location_on</span>{{ r.city }}</span>
+            }
+            @if (r.priceLevel) {
+              <span class="tag">{{ r.priceLevel | priceLevel }}</span>
+            }
+          </div>
+          <h1>{{ r.name }}</h1>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="container layout">
+    <!-- ===== Conteúdo ===== -->
+    <article class="content">
+      <p class="summary">{{ r.summary }}</p>
+
+      <header class="section-header">
+        <div>
+          <span class="eyebrow">Veredito</span>
+          <h2>O que achamos</h2>
+        </div>
+      </header>
+
+      @if (r.reviews.length) {
+        <div class="reviews">
+          @for (review of r.reviews; track review.id) {
+            <div class="review card">
+              <header class="review-header">
+                <span class="avatar" aria-hidden="true">{{ initial(review.authorName) }}</span>
+                <div>
+                  <strong>{{ review.authorName }}</strong>
+                  <small class="muted">{{ review.updatedAt | date: 'longDate' }}</small>
+                </div>
+                <div class="review-score">
+                  <span class="big">{{ review.rating | rating }}</span>
+                  <app-star-rating [value]="review.rating" size="sm" />
+                </div>
+              </header>
+
+              @if (review.comment) {
+                <blockquote>{{ review.comment }}</blockquote>
+              }
+
+              @if (review.highlightDish) {
+                <p class="dish">
+                  <span class="icon">award_star</span> Prato destaque:
+                  <strong>{{ review.highlightDish }}</strong>
+                </p>
+              }
+
+              @if (hasCriteria(review)) {
+                <dl class="criteria">
+                  @for (c of criteria; track c.key) {
+                    @if (review[c.key]; as score) {
+                      <div class="criterion">
+                        <dt>
+                          <span class="icon">{{ c.icon }}</span
+                          >{{ c.label }}
+                        </dt>
+                        <dd>
+                          <span class="bar"><span [style.width.%]="score * 20"></span></span>
+                          <span class="num">{{ score | rating }}</span>
+                        </dd>
+                      </div>
+                    }
+                  }
+                </dl>
+              }
+            </div>
+          }
+        </div>
+      } @else {
+        <app-empty-state
+          icon="hourglass_top"
+          title="Avaliação em preparo"
+          description="Já visitamos, mas ainda estamos escrevendo o que achamos."
+        />
+      }
+    </article>
+
+    <!-- ===== Lateral ===== -->
+    <aside class="sidebar">
+      <div class="card info">
+        <div class="overall">
+          <span class="label">Nota do casal</span>
+          <span class="value">{{ r.averageRating | rating }}</span>
+          <app-star-rating [value]="r.averageRating" size="lg" />
+        </div>
+
+        <ul class="facts">
+          @if (r.visitedOn) {
+            <li>
+              <span class="icon">calendar_month</span> Visitamos em
+              {{ r.visitedOn | date: "MMMM 'de' y" }}
+            </li>
+          }
+          @if (r.address) {
+            <li><span class="icon">location_on</span> {{ r.address }}</li>
+          }
+          @if (r.priceLevel) {
+            <li>
+              <span class="icon">payments</span> Faixa de preço {{ r.priceLevel | priceLevel }}
+            </li>
+          }
+        </ul>
+
+        <div class="links">
+          @if (r.mapsUrl) {
+            <a class="btn btn-ghost btn-sm" [href]="r.mapsUrl" target="_blank" rel="noopener">
+              <span class="icon">map</span> Como chegar
+            </a>
+          }
+          @if (r.instagramUrl) {
+            <a class="btn btn-ghost btn-sm" [href]="r.instagramUrl" target="_blank" rel="noopener">
+              <span class="icon">photo_camera</span> Instagram
+            </a>
+          }
+        </div>
+      </div>
+
+      @if (auth.isAuthenticated()) {
+        <div class="card author-actions">
+          <strong>Área dos autores</strong>
+          <a class="btn btn-sm" [routerLink]="['/painel/restaurantes', r.slug, 'avaliar']">
+            <span class="icon">{{ myReview() ? 'edit_note' : 'star' }}</span>
+            {{ myReview() ? 'Editar minha avaliação' : 'Fazer minha avaliação' }}
+          </a>
+          <a class="btn btn-ghost btn-sm" [routerLink]="['/painel/restaurantes', r.slug, 'editar']">
+            <span class="icon">edit</span> Editar restaurante
+          </a>
+        </div>
+      }
+    </aside>
+  </div>
+}
