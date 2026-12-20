@@ -26,7 +26,7 @@
       </label>
     </div>
 
-    @if (cuisines.value().length) {
+    @if ((safeValue(cuisines) ?? []).length) {
       <div class="chips" role="group" aria-label="Filtrar por culinária">
         <button
           type="button"
@@ -36,7 +36,7 @@
         >
           Todas
         </button>
-        @for (cuisine of cuisines.value(); track cuisine) {
+        @for (cuisine of safeValue(cuisines) ?? []; track cuisine) {
           <button
             type="button"
             class="filter-chip"
@@ -68,7 +68,7 @@
       <button class="btn btn-soft btn-sm" (click)="results.reload()">Tentar de novo</button>
     </app-empty-state>
   } @else {
-    @let page = results.value();
+    @let page = safeValue(results);
     @if (page && page.items.length) {
       <p class="count" aria-live="polite">
         {{ page.total }}

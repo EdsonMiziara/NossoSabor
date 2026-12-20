@@ -1,5 +1,5 @@
 <section class="container admin-page narrow">
-  @if (restaurant.value(); as r) {
+  @if (safeValue(restaurant); as r) {
     <header class="admin-header">
       <div class="title">
         @if (r.coverImageUrl | imageUrl; as src) {

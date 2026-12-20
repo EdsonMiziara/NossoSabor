@@ -9,6 +9,7 @@ import { ToastService } from '../../../core/toast/toast-service';
 import { ImageUrlPipe, RatingPipe } from '../../../shared/pipes';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { StarRating } from '../../../shared/ui/star-rating/star-rating';
+import { safeValue } from '../../../core/api/safe-value';
 
 @Component({
   selector: 'app-dashboard-page',
@@ -18,6 +19,8 @@ import { StarRating } from '../../../shared/ui/star-rating/star-rating';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class DashboardPage {
+  protected readonly safeValue = safeValue;
+
   private readonly api = inject(RestaurantsApi);
   private readonly toast = inject(ToastService);
   protected readonly auth = inject(AuthStore);

@@ -25,7 +25,8 @@ internal sealed class LocalImageStorage(IOptions<StorageOptions> options, TimePr
         var prefix = _options.RequestPath.TrimEnd('/') + "/";
         if (!url.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) return Task.CompletedTask;
 
-        var root = Path.GetFullPath(_options.RootPath);
+        // Termina com a barra para que uma pasta vizinha ("uploads-old") não passe na checagem abaixo.
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(_options.RootPath)) + Path.DirectorySeparatorChar;
         var fullPath = Path.GetFullPath(Path.Combine(root, url[prefix.Length..]));
 
         // Impede path traversal ("../") para fora da pasta de uploads.

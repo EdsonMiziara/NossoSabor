@@ -3,7 +3,7 @@
     <div>
       <a routerLink="/painel" class="back"><span class="icon">arrow_back</span> Painel</a>
       <span class="eyebrow">{{ isEdit() ? 'Editar' : 'Novo' }} restaurante</span>
-      <h1>{{ isEdit() ? (existing.value()?.name ?? 'Carregando…') : 'Onde vocês foram?' }}</h1>
+      <h1>{{ isEdit() ? (safeValue(existing)?.name ?? 'Carregando…') : 'Onde vocês foram?' }}</h1>
     </div>
   </header>
 
@@ -51,7 +51,7 @@
             placeholder="Ex.: Hamburgueria"
           />
           <datalist id="cuisine-options">
-            @for (c of cuisines.value(); track c) {
+            @for (c of safeValue(cuisines) ?? []; track c) {
               <option [value]="c"></option>
             }
           </datalist>
