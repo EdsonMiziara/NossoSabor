@@ -1,5 +1,11 @@
 import { ChangeDetectionStrategy, Component, forwardRef, inject, signal } from '@angular/core';
-import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
+import {
+  ControlValueAccessor,
+  NG_VALIDATORS,
+  NG_VALUE_ACCESSOR,
+  ValidationErrors,
+  Validator,
+} from '@angular/forms';
 import { problemMessage } from '../../../core/api/problem';
 import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_BYTES, UploadsApi } from '../../../core/api/uploads-api';
 import { ImageUrlPipe } from '../../../shared/pipes';
@@ -13,9 +19,10 @@ import { ImageUrlPipe } from '../../../shared/pipes';
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [
     { provide: NG_VALUE_ACCESSOR, useExisting: forwardRef(() => ImageUpload), multi: true },
+    { provide: NG_VALIDATORS, useExisting: forwardRef(() => ImageUpload), multi: true },
   ],
 })
-export class ImageUpload implements ControlValueAccessor {
+export class ImageUpload implements ControlValueAccessor, Validator {
   private readonly uploads = inject(UploadsApi);
 
   protected readonly accept = ACCEPTED_IMAGE_TYPES;
@@ -27,6 +34,7 @@ export class ImageUpload implements ControlValueAccessor {
 
   private onChange: (url: string | null) => void = () => {};
   private onTouched: () => void = () => {};
+  private onValidatorChange: () => void = () => {};
 
   writeValue(url: string | null): void {
     this.url.set(url);
@@ -42,6 +50,15 @@ export class ImageUpload implements ControlValueAccessor {
 
   setDisabledState(disabled: boolean): void {
     this.disabled.set(disabled);
+  }
+
+  /** Deixa o formulário inválido enquanto a foto ainda está sendo enviada. */
+  validate(): ValidationErrors | null {
+    return this.uploading() ? { uploading: true } : null;
+  }
+
+  registerOnValidatorChange(fn: () => void): void {
+    this.onValidatorChange = fn;
   }
 
   protected onFileSelected(event: Event): void {
@@ -78,17 +95,22 @@ export class ImageUpload implements ControlValueAccessor {
     }
 
     this.error.set(null);
-    this.uploading.set(true);
+    this.setUploading(true);
     this.uploads.uploadImage(file).subscribe({
       next: (url) => {
-        this.uploading.set(false);
+        this.setUploading(false);
         this.setUrl(url);
       },
       error: (error: unknown) => {
-        this.uploading.set(false);
+        this.setUploading(false);
         this.error.set(problemMessage(error, 'Não foi possível enviar a imagem.'));
       },
     });
+  }
+
+  private setUploading(uploading: boolean): void {
+    this.uploading.set(uploading);
+    this.onValidatorChange();
   }
 
   private setUrl(url: string | null): void {

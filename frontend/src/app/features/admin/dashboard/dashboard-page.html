@@ -14,7 +14,7 @@
     </div>
   </header>
 
-  @if (stats.value(); as s) {
+  @if (safeValue(stats); as s) {
     <div class="kpis">
       <div class="card kpi">
         <span class="icon">storefront</span>
@@ -54,9 +54,9 @@
       @for (i of [1, 2, 3]; track i) {
         <div class="skeleton row-skeleton"></div>
       }
-    } @else if (restaurants.value()?.items?.length) {
+    } @else if (safeValue(restaurants)?.items?.length) {
       <ul>
-        @for (r of restaurants.value()!.items; track r.id) {
+        @for (r of safeValue(restaurants)!.items; track r.id) {
           <li class="item" [class.deleting]="deletingId() === r.id">
             @if (r.coverImageUrl | imageUrl; as src) {
               <img [src]="src" [alt]="r.name" loading="lazy" />

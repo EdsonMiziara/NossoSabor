@@ -20,7 +20,7 @@
       <button class="btn btn-soft btn-sm" (click)="restaurant.reload()">Tentar de novo</button>
     </app-empty-state>
   </div>
-} @else if (restaurant.value(); as r) {
+} @else if (safeValue(restaurant); as r) {
   <!-- ===== Capa ===== -->
   <section class="container hero-wrap">
     <div class="hero">

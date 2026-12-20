@@ -7,6 +7,7 @@ import { ImageUrlPipe, RatingPipe } from '../../shared/pipes';
 import { EmptyState } from '../../shared/ui/empty-state/empty-state';
 import { RestaurantCard } from '../../shared/ui/restaurant-card/restaurant-card';
 import { StarRating } from '../../shared/ui/star-rating/star-rating';
+import { safeValue } from '../../core/api/safe-value';
 
 @Component({
   selector: 'app-home-page',
@@ -16,6 +17,8 @@ import { StarRating } from '../../shared/ui/star-rating/star-rating';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HomePage {
+  protected readonly safeValue = safeValue;
+
   private readonly api = inject(RestaurantsApi);
 
   protected readonly stats = httpResource<Stats>(() => this.api.urls.stats);
@@ -31,6 +34,6 @@ export class HomePage {
   }));
 
   protected readonly ranked = computed(() =>
-    (this.topRated.value()?.items ?? []).filter((r) => r.averageRating != null),
+    (safeValue(this.topRated)?.items ?? []).filter((r) => r.averageRating != null),
   );
 }

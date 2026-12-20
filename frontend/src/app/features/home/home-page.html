@@ -19,7 +19,7 @@
     <div class="arch">
       <img src="images/nos.png" alt="O casal do Nosso Sabor" width="520" height="640" />
     </div>
-    @if (stats.value(); as s) {
+    @if (safeValue(stats); as s) {
       @if (s.averageRating != null) {
         <div class="badge badge-rating">
           <span class="icon filled">star</span>
@@ -41,7 +41,7 @@
 </section>
 
 <!-- ===== Números ===== -->
-@if (stats.value(); as s) {
+@if (safeValue(stats); as s) {
   <section class="container">
     <dl class="stats card">
       <div>
@@ -91,7 +91,7 @@
       <button class="btn btn-soft btn-sm" (click)="recent.reload()">Tentar de novo</button>
     </app-empty-state>
   } @else {
-    @let items = recent.value()?.items ?? [];
+    @let items = safeValue(recent)?.items ?? [];
     @if (items.length) {
       <div class="grid">
         @for (restaurant of items; track restaurant.id; let first = $first) {

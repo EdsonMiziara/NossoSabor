@@ -17,6 +17,7 @@ import { REVIEW_CRITERIA, RestaurantDetail, SaveReviewRequest } from '../../../c
 import { ToastService } from '../../../core/toast/toast-service';
 import { ImageUrlPipe } from '../../../shared/pipes';
 import { RatingInput } from '../../../shared/ui/rating-input/rating-input';
+import { safeValue } from '../../../core/api/safe-value';
 
 @Component({
   selector: 'app-review-form-page',
@@ -26,6 +27,8 @@ import { RatingInput } from '../../../shared/ui/rating-input/rating-input';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReviewFormPage {
+  protected readonly safeValue = safeValue;
+
   private readonly api = inject(RestaurantsApi);
   private readonly auth = inject(AuthStore);
   private readonly router = inject(Router);
@@ -44,13 +47,13 @@ export class ReviewFormPage {
 
   protected readonly myReview = computed(() => {
     const userId = this.auth.user()?.id;
-    return this.restaurant.value()?.reviews.find((r) => r.authorId === userId) ?? null;
+    return safeValue(this.restaurant)?.reviews.find((r) => r.authorId === userId) ?? null;
   });
 
   /** A avaliação do(a) parceiro(a), para referência (não editável). */
   protected readonly partnerReviews = computed(() => {
     const userId = this.auth.user()?.id;
-    return this.restaurant.value()?.reviews.filter((r) => r.authorId !== userId) ?? [];
+    return safeValue(this.restaurant)?.reviews.filter((r) => r.authorId !== userId) ?? [];
   });
 
   protected readonly form = this.fb.group({
@@ -80,7 +83,7 @@ export class ReviewFormPage {
   }
 
   protected save(): void {
-    const restaurant = this.restaurant.value();
+    const restaurant = safeValue(this.restaurant);
     if (!restaurant) return;
     if (this.form.invalid) {
       this.form.markAllAsTouched();
@@ -101,7 +104,7 @@ export class ReviewFormPage {
   }
 
   protected remove(): void {
-    const restaurant = this.restaurant.value();
+    const restaurant = safeValue(this.restaurant);
     if (!restaurant || !confirm('Excluir a sua avaliação deste restaurante?')) return;
 
     this.saving.set(true);

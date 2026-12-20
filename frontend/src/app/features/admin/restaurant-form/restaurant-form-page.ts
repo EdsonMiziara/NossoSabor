@@ -16,6 +16,7 @@ import { RestaurantsApi } from '../../../core/api/restaurants-api';
 import { PriceLevel, RestaurantDetail, SaveRestaurantRequest } from '../../../core/models';
 import { ToastService } from '../../../core/toast/toast-service';
 import { ImageUpload } from '../image-upload/image-upload';
+import { safeValue } from '../../../core/api/safe-value';
 
 const URL_PATTERN = /^https?:\/\/\S+$/i;
 
@@ -27,6 +28,8 @@ const URL_PATTERN = /^https?:\/\/\S+$/i;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RestaurantFormPage {
+  protected readonly safeValue = safeValue;
+
   private readonly api = inject(RestaurantsApi);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
@@ -65,7 +68,7 @@ export class RestaurantFormPage {
 
   constructor() {
     effect(() => {
-      const r = this.existing.value();
+      const r = safeValue(this.existing);
       if (!r) return;
       this.form.reset({
         name: r.name,
@@ -94,7 +97,20 @@ export class RestaurantFormPage {
       return;
     }
 
-    const existing = this.existing.value();
+    if (this.form.controls.coverImageUrl.hasError('uploading')) {
+      this.toast.error('Aguarde o envio da foto terminar.');
+      return;
+    }
+
+    const existing = safeValue(this.existing);
+    // Na edição, nunca cair no "criar": isso duplicaria o restaurante se ele não carregou.
+    if (this.isEdit() && !existing) {
+      this.toast.error(
+        'Não foi possível carregar o restaurante. Recarregue a página e tente de novo.',
+      );
+      return;
+    }
+
     const request = this.toRequest();
     const save$: Observable<RestaurantDetail> = existing
       ? this.api.update(existing.id, request)

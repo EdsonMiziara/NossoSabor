@@ -9,6 +9,7 @@ import { REVIEW_CRITERIA, RestaurantDetail, Review } from '../../../core/models'
 import { ImageUrlPipe, PriceLevelPipe, RatingPipe } from '../../../shared/pipes';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { StarRating } from '../../../shared/ui/star-rating/star-rating';
+import { safeValue } from '../../../core/api/safe-value';
 
 @Component({
   selector: 'app-restaurant-detail-page',
@@ -18,6 +19,8 @@ import { StarRating } from '../../../shared/ui/star-rating/star-rating';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RestaurantDetailPage {
+  protected readonly safeValue = safeValue;
+
   private readonly api = inject(RestaurantsApi);
   protected readonly auth = inject(AuthStore);
 
@@ -36,13 +39,13 @@ export class RestaurantDetailPage {
 
   protected readonly myReview = computed(() => {
     const userId = this.auth.user()?.id;
-    return this.restaurant.value()?.reviews.find((r) => r.authorId === userId) ?? null;
+    return safeValue(this.restaurant)?.reviews.find((r) => r.authorId === userId) ?? null;
   });
 
   constructor() {
     const title = inject(Title);
     effect(() => {
-      const name = this.restaurant.value()?.name;
+      const name = safeValue(this.restaurant)?.name;
       if (name) title.setTitle(`${name} · Nosso Sabor`);
     });
   }
