@@ -15,6 +15,11 @@ public sealed class AuthController(AuthService auth) : ApiControllerBase
     public async Task<ActionResult<AuthResult>> Login(LoginCommand command, CancellationToken cancellationToken) =>
         FromResult(await auth.LoginAsync(command, cancellationToken));
 
+    [HttpPost("logout")]
+    [Authorize]
+    public async Task<IActionResult> Logout(CancellationToken cancellationToken) =>
+        FromResult(await auth.LogoutAsync(cancellationToken));
+
     [HttpGet("me")]
     [Authorize]
     public async Task<ActionResult<UserDto>> Me(CancellationToken cancellationToken) =>
@@ -22,6 +27,6 @@ public sealed class AuthController(AuthService auth) : ApiControllerBase
 
     [HttpPost("change-password")]
     [Authorize]
-    public async Task<IActionResult> ChangePassword(ChangePasswordCommand command, CancellationToken cancellationToken) =>
+    public async Task<ActionResult<AuthResult>> ChangePassword(ChangePasswordCommand command, CancellationToken cancellationToken) =>
         FromResult(await auth.ChangePasswordAsync(command, cancellationToken));
 }

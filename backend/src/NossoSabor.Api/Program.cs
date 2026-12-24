@@ -23,6 +23,12 @@ var app = builder.Build();
 
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
+app.Use((context, next) =>
+{
+    // Impede o navegador de tratar uma foto ou um JSON como outro tipo de arquivo.
+    context.Response.Headers.XContentTypeOptions = "nosniff";
+    return next(context);
+});
 app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
