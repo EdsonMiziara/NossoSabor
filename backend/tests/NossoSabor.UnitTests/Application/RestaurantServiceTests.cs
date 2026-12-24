@@ -9,6 +9,7 @@ public class RestaurantServiceTests
 {
     private readonly FakeRestaurantRepository _repository = new();
     private readonly FakeImageStorage _storage = new();
+    private readonly FakeSitePublisher _publisher = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
     private readonly FakeCurrentUser _currentUser = new();
     private readonly FixedClock _clock = new(new DateTimeOffset(2026, 10, 25, 12, 0, 0, TimeSpan.Zero));
@@ -18,8 +19,8 @@ public class RestaurantServiceTests
     public RestaurantServiceTests()
     {
         var queries = new FakeRestaurantQueries(_repository);
-        _restaurants = new RestaurantService(_repository, queries, new SlugGenerator(_repository), _storage, _unitOfWork, _clock);
-        _reviews = new ReviewService(_repository, queries, _currentUser, _unitOfWork, _clock);
+        _restaurants = new RestaurantService(_repository, queries, new SlugGenerator(_repository), _storage, _publisher, _unitOfWork, _clock);
+        _reviews = new ReviewService(_repository, queries, _currentUser, _publisher, _unitOfWork, _clock);
     }
 
     private static SaveRestaurantCommand Command(string name = "Cobbos Café", string? cover = null) =>
@@ -85,5 +86,28 @@ public class RestaurantServiceTests
         var result = await _reviews.DeleteMyReviewAsync(created.Value.Id);
 
         Assert.Equal(RestaurantErrors.ReviewNotFound, result.Error);
+    }
+
+    [Fact]
+    public async Task CadaGravacao_PedeParaRefazerOSite()
+    {
+        _currentUser.Id = UserId.New();
+
+        var id = (await _restaurants.CreateAsync(Command())).Value.Id;
+        await _restaurants.UpdateAsync(id, Command());
+        await _reviews.SaveMyReviewAsync(id, new SaveReviewCommand(4, null, null, null, null, null, null));
+        await _reviews.DeleteMyReviewAsync(id);
+        await _restaurants.DeleteAsync(id);
+
+        Assert.Equal(5, _publisher.Requests);
+    }
+
+    [Fact]
+    public async Task GravacaoRecusada_NaoPedeParaRefazerOSite()
+    {
+        await _restaurants.UpdateAsync(Guid.NewGuid(), Command());
+        await _restaurants.DeleteAsync(Guid.NewGuid());
+
+        Assert.Equal(0, _publisher.Requests);
     }
 }

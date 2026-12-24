@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using NossoSabor.Application.Auth;
 using NossoSabor.Infrastructure.Persistence;
 using Testcontainers.MsSql;
@@ -55,11 +56,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public Task<HttpClient> CreateAuthorClientAsync() => AuthenticateAsync(CreateVisitorClient());
 
     /// <summary>Cliente já autenticado, em uma API com outras configurações e a internet simulada.</summary>
-    public Task<HttpClient> CreateAuthorClientAsync(ExternalServiceStub externalService, params (string Key, string Value)[] settings)
+    public Task<HttpClient> CreateAuthorClientAsync(ExternalServiceStub externalService, params (string Key, string Value)[] settings) =>
+        CreateAuthorClientAsync(externalService, log: null, settings);
+
+    public Task<HttpClient> CreateAuthorClientAsync(
+        ExternalServiceStub externalService, LogRecorder? log, params (string Key, string Value)[] settings)
     {
         var api = WithWebHostBuilder(builder =>
         {
             foreach (var (key, value) in settings) builder.UseSetting(key, value);
+            if (log is not null) builder.ConfigureLogging(logging => logging.AddProvider(log));
             builder.ConfigureTestServices(services => services.ConfigureHttpClientDefaults(http =>
                 http.ConfigurePrimaryHttpMessageHandler(() => externalService)));
         });

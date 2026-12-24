@@ -8,6 +8,7 @@ using NossoSabor.Domain.Restaurants;
 using NossoSabor.Domain.Users;
 using NossoSabor.Infrastructure.Persistence;
 using NossoSabor.Infrastructure.Persistence.Seeding;
+using NossoSabor.Infrastructure.Publishing;
 using NossoSabor.Infrastructure.Security;
 using NossoSabor.Infrastructure.Storage;
 
@@ -20,6 +21,7 @@ public static class DependencyInjection
         AddPersistence(services, configuration);
         AddSecurity(services, configuration);
         AddStorage(services, configuration);
+        AddSitePublishing(services, configuration);
         return services;
     }
 
@@ -62,5 +64,15 @@ public static class DependencyInjection
             services.AddHttpClient<IImageStorage, CloudinaryImageStorage>(http => http.Timeout = TimeSpan.FromSeconds(30));
         else
             services.AddSingleton<IImageStorage, LocalImageStorage>();
+    }
+
+    private static void AddSitePublishing(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<SitePublishingOptions>()
+            .Bind(configuration.GetSection(SitePublishingOptions.Section))
+            .Validate(o => o.IsValid, "SitePublishing:DeployHookUrl precisa ser um endereço https.")
+            .ValidateOnStart();
+        services.AddHttpClient<ISitePublisher, VercelSitePublisher>(http => http.Timeout = TimeSpan.FromSeconds(5))
+            .RemoveAllLoggers(); // o log padrão mostraria o endereço do Deploy Hook, que é segredo
     }
 }

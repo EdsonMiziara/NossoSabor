@@ -32,6 +32,15 @@ public interface IImageStorage
     Task DeleteAsync(string url, CancellationToken cancellationToken = default);
 }
 
+public interface ISitePublisher
+{
+    /// <summary>
+    /// Pede para refazer as páginas prontas do site depois que o conteúdo muda. Uma falha vai para o log,
+    /// sem desfazer o que já foi salvo; por isso também não aceita cancelamento.
+    /// </summary>
+    Task RequestRebuildAsync();
+}
+
 public sealed record ImageFormat(string ContentType, string Extension)
 {
     public static readonly ImageFormat Jpeg = new("image/jpeg", ".jpg");
