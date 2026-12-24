@@ -3,17 +3,22 @@
   top: 0;
   z-index: 50;
   display: block;
-  transition:
-    background 0.3s,
-    box-shadow 0.3s,
-    border-color 0.3s;
+  transition: border-color 0.3s;
   border-bottom: 1px solid transparent;
 }
 
 :host(.scrolled) {
-  background: color-mix(in srgb, var(--bg) 82%, transparent);
-  backdrop-filter: saturate(1.4) blur(14px);
   border-bottom-color: var(--line);
+
+  /* Em uma camada à parte: no próprio header, o backdrop-filter prenderia o menu do celular dentro dele. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: saturate(1.4) blur(14px);
+  }
 }
 
 .bar {

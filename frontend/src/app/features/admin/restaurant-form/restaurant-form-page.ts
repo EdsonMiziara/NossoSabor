@@ -13,11 +13,18 @@ import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { problemMessage } from '../../../core/api/problem';
 import { RestaurantsApi } from '../../../core/api/restaurants-api';
-import { PriceLevel, RestaurantDetail, SaveRestaurantRequest } from '../../../core/models';
+import {
+  Coordinates,
+  PriceLevel,
+  RestaurantDetail,
+  SaveRestaurantRequest,
+} from '../../../core/models';
 import { ToastService } from '../../../core/toast/toast-service';
 import { ImageUpload } from '../image-upload/image-upload';
+import { coordinatesValidator, formatCoordinates, parseCoordinates } from './coordinates';
 import { safeValue } from '../../../core/api/safe-value';
 
+const NO_COORDINATES: Coordinates = { latitude: null, longitude: null };
 const URL_PATTERN = /^https?:\/\/\S+$/i;
 
 @Component({
@@ -59,6 +66,7 @@ export class RestaurantFormPage {
     cuisine: ['', Validators.maxLength(60)],
     city: ['Uberaba', Validators.maxLength(80)],
     address: ['', Validators.maxLength(200)],
+    coordinates: ['', coordinatesValidator],
     priceLevel: this.fb.control<PriceLevel | null>(null),
     visitedOn: [''],
     coverImageUrl: this.fb.control<string | null>(null),
@@ -76,6 +84,7 @@ export class RestaurantFormPage {
         cuisine: r.cuisine ?? '',
         city: r.city ?? '',
         address: r.address ?? '',
+        coordinates: formatCoordinates(r),
         priceLevel: r.priceLevel,
         visitedOn: r.visitedOn ?? '',
         coverImageUrl: r.coverImageUrl,
@@ -150,6 +159,7 @@ export class RestaurantFormPage {
       cuisine: orNull(v.cuisine),
       city: orNull(v.city),
       address: orNull(v.address),
+      ...(parseCoordinates(v.coordinates) ?? NO_COORDINATES),
       priceLevel: v.priceLevel,
       visitedOn: orNull(v.visitedOn),
       coverImageUrl: v.coverImageUrl,

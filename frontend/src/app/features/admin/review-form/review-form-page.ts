@@ -1,4 +1,5 @@
 import { httpResource } from '@angular/common/http';
+import { NgOptimizedImage } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -21,7 +22,7 @@ import { safeValue } from '../../../core/api/safe-value';
 
 @Component({
   selector: 'app-review-form-page',
-  imports: [ReactiveFormsModule, RouterLink, RatingInput, ImageUrlPipe],
+  imports: [NgOptimizedImage, ReactiveFormsModule, RouterLink, RatingInput, ImageUrlPipe],
   templateUrl: './review-form-page.html',
   styleUrl: './review-form-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

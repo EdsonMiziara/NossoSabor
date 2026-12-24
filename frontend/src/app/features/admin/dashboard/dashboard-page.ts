@@ -1,4 +1,5 @@
 import { httpResource } from '@angular/common/http';
+import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { problemMessage } from '../../../core/api/problem';
@@ -13,7 +14,7 @@ import { safeValue } from '../../../core/api/safe-value';
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [RouterLink, ImageUrlPipe, RatingPipe, StarRating, EmptyState],
+  imports: [RouterLink, NgOptimizedImage, ImageUrlPipe, RatingPipe, StarRating, EmptyState],
   templateUrl: './dashboard-page.html',
   styleUrl: './dashboard-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -29,6 +29,6 @@
 
 @if (clearable() && value() != null && !disabled()) {
   <button type="button" class="clear" (click)="select(null)" aria-label="Limpar nota">
-    <span class="icon">close</span>
+    <span class="icon" aria-hidden="true">close</span>
   </button>
 }

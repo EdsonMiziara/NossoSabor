@@ -15,6 +15,7 @@ import { RestaurantsApi } from '../../../core/api/restaurants-api';
 import { PagedResult, RestaurantSort, RestaurantSummary } from '../../../core/models';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { RestaurantCard } from '../../../shared/ui/restaurant-card/restaurant-card';
+import { RestaurantMap } from '../map/restaurant-map';
 import { safeValue } from '../../../core/api/safe-value';
 
 const PAGE_SIZE = 12;
@@ -27,7 +28,7 @@ const SORTS: { value: RestaurantSort; label: string }[] = [
 /** A URL é a fonte da verdade dos filtros: ?busca=&culinaria=&ordem=&pagina= */
 @Component({
   selector: 'app-restaurant-list-page',
-  imports: [RestaurantCard, EmptyState],
+  imports: [RestaurantCard, RestaurantMap, EmptyState],
   templateUrl: './restaurant-list-page.html',
   styleUrl: './restaurant-list-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -69,6 +70,10 @@ export class RestaurantListPage {
     const total = safeValue(this.results)?.total ?? 0;
     return Math.max(1, Math.ceil(total / PAGE_SIZE));
   });
+
+  protected readonly hasPlacesOnMap = computed(
+    () => safeValue(this.results)?.items.some((r) => r.latitude !== null) ?? false,
+  );
 
   protected readonly hasFilters = computed(() => !!this.busca() || !!this.culinaria());
 

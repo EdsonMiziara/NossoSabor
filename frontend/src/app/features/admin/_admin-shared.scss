@@ -18,7 +18,8 @@
   }
 
   .back {
-    display: inline-flex;
+    display: flex;
+    width: fit-content;
     align-items: center;
     gap: 4px;
     margin-bottom: 12px;

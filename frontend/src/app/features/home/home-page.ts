@@ -1,4 +1,5 @@
 import { httpResource } from '@angular/common/http';
+import { NgOptimizedImage } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { RestaurantsApi } from '../../core/api/restaurants-api';
@@ -11,7 +12,15 @@ import { safeValue } from '../../core/api/safe-value';
 
 @Component({
   selector: 'app-home-page',
-  imports: [RouterLink, RestaurantCard, StarRating, EmptyState, ImageUrlPipe, RatingPipe],
+  imports: [
+    RouterLink,
+    NgOptimizedImage,
+    RestaurantCard,
+    StarRating,
+    EmptyState,
+    ImageUrlPipe,
+    RatingPipe,
+  ],
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

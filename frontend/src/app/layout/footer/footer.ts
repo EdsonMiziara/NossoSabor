@@ -8,7 +8,7 @@ import { CONTACT } from '../../features/contact/contact-info';
   template: `
     <div class="container inner">
       <div class="brand">
-        <img src="images/logo.png" alt="" width="40" height="40" />
+        <img src="images/logo.webp" alt="" width="40" height="40" />
         <div>
           <strong>Nosso Sabor</strong>
           <p>Um casal, muitas mesas e memórias em Uberaba e região.</p>
@@ -23,7 +23,8 @@ import { CONTACT } from '../../features/contact/contact-info';
       </nav>
 
       <p class="copy">
-        © {{ year }} Nosso Sabor · Feito com <span class="icon filled">favorite</span> e fome
+        © {{ year }} Nosso Sabor · Feito com
+        <span class="icon filled" aria-hidden="true">favorite</span> e fome
       </p>
     </div>
   `,

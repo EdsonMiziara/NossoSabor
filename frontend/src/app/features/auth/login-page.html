@@ -1,11 +1,13 @@
 <section class="container page">
   <div class="card login fade-up">
-    <img src="images/logo.png" alt="" width="64" height="64" class="logo" />
+    <img src="images/logo.webp" alt="" width="64" height="64" class="logo" />
     <h1>Área dos autores</h1>
     <p class="muted">Só a gente consegue publicar avaliações por aqui. 😉</p>
 
     @if (expired()) {
-      <p class="notice"><span class="icon">schedule</span> Sua sessão expirou. Entre novamente.</p>
+      <p class="notice">
+        <span class="icon" aria-hidden="true">schedule</span> Sua sessão expirou. Entre novamente.
+      </p>
     }
 
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -39,7 +41,9 @@
             (click)="showPassword.set(!showPassword())"
             [attr.aria-label]="showPassword() ? 'Ocultar senha' : 'Mostrar senha'"
           >
-            <span class="icon">{{ showPassword() ? 'visibility_off' : 'visibility' }}</span>
+            <span class="icon" aria-hidden="true">{{
+              showPassword() ? 'visibility_off' : 'visibility'
+            }}</span>
           </button>
         </div>
         @if (form.controls.password.touched && form.controls.password.invalid) {
@@ -48,11 +52,14 @@
       </div>
 
       @if (error()) {
-        <p class="alert" role="alert"><span class="icon">error</span> {{ error() }}</p>
+        <p class="alert" role="alert">
+          <span class="icon" aria-hidden="true">error</span> {{ error() }}
+        </p>
       }
 
       <button type="submit" class="btn" [disabled]="submitting()">
-        {{ submitting() ? 'Entrando…' : 'Entrar' }} <span class="icon">login</span>
+        {{ submitting() ? 'Entrando…' : 'Entrar' }}
+        <span class="icon" aria-hidden="true">login</span>
       </button>
     </form>
   </div>

@@ -239,7 +239,7 @@ h1 {
   gap: 24px;
   padding: clamp(28px, 5vw, 56px);
   border-radius: var(--radius-lg);
-  background: linear-gradient(120deg, var(--olive), var(--sage));
+  background: linear-gradient(120deg, #5f5c4e, #56634f);
   color: #fffaf3;
 
   h2 {
@@ -248,7 +248,6 @@ h1 {
 
   p {
     margin-top: 6px;
-    opacity: 0.85;
   }
 
   .btn {

@@ -2,14 +2,21 @@
 <a class="card-link" [class.featured]="featured()" [routerLink]="['/restaurantes', r.slug]">
   <div class="media">
     @if (r.coverImageUrl | imageUrl; as src) {
-      <img [src]="src" [alt]="r.name" loading="lazy" />
+      <img
+        [ngSrc]="src"
+        [alt]="r.name"
+        fill
+        ngSrcset="320w, 480w, 640w, 800w"
+        [sizes]="featured() ? '(max-width: 600px) 92vw, 780px' : '(max-width: 600px) 92vw, 380px'"
+        [priority]="priority()"
+      />
     } @else {
-      <div class="placeholder"><span class="icon">restaurant</span></div>
+      <div class="placeholder"><span class="icon" aria-hidden="true">restaurant</span></div>
     }
 
     @if (r.averageRating != null) {
       <span class="score" [attr.aria-label]="'Nota ' + r.averageRating">
-        <span class="icon filled">star</span>{{ r.averageRating | rating }}
+        <span class="icon filled" aria-hidden="true">star</span>{{ r.averageRating | rating }}
       </span>
     }
   </div>
@@ -37,7 +44,9 @@
           >{{ r.reviewCount }} {{ r.reviewCount === 1 ? 'avaliação' : 'avaliações' }}</span
         >
       } @else {
-        <span class="pending"><span class="icon">schedule</span> Avaliação em breve</span>
+        <span class="pending"
+          ><span class="icon" aria-hidden="true">schedule</span> Avaliação em breve</span
+        >
       }
       <span class="icon arrow" aria-hidden="true">arrow_forward</span>
     </div>

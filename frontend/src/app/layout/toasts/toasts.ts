@@ -8,10 +8,10 @@ const ICONS = { success: 'check_circle', error: 'error', info: 'info' } as const
   template: `
     @for (toast of toasts.toasts(); track toast.id) {
       <div class="toast" [class]="toast.kind" role="status">
-        <span class="icon filled">{{ icons[toast.kind] }}</span>
+        <span class="icon filled" aria-hidden="true">{{ icons[toast.kind] }}</span>
         <span>{{ toast.message }}</span>
         <button type="button" (click)="toasts.dismiss(toast.id)" aria-label="Fechar">
-          <span class="icon">close</span>
+          <span class="icon" aria-hidden="true">close</span>
         </button>
       </div>
     }
