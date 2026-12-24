@@ -144,7 +144,7 @@ da conta gratuita do [Cloudinary](https://cloudinary.com/pricing). Depois, no Po
 
 ```powershell
 az login
-az group create -n rg-nossosabor -l brazilsouth
+az group create -n rg-nossosabor -l canadaeast
 
 az ad signed-in-user show --query id -o tsv     # → sqlAdminObjectId
 $bytes = [byte[]]::new(48); [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
