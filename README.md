@@ -94,8 +94,8 @@ Para testar com os serviços de verdade, preencha as chaves no mesmo arquivo:
 ```bash
 cd backend  && dotnet test                 # domínio, aplicação, API com banco real e regras de arquitetura
 cd frontend && npm test -- --watch=false   # testes de componentes e serviços
-cd frontend && npm run lint                # ESLint (regras do Angular e de acessibilidade)
-cd frontend && npm run e2e                 # Playwright no navegador (na primeira vez: npx playwright install chromium)
+cd frontend && npm run lint                # ESLint (regras do Angular e de acessibilidade) e ícones
+cd frontend && npm run e2e                 # gera o site com dados de exemplo e testa no navegador (na primeira vez: npx playwright install chromium)
 ```
 
 Os testes de API usam o LocalDB no Windows e um contêiner do SQL Server (Docker) nos outros sistemas.
@@ -200,6 +200,8 @@ npx vercel env add API_URL production # cole o valor de apiUrl
 npx vercel --prod
 ```
 
+O build lê os restaurantes da API para gerar as páginas, então ela precisa estar no ar (passo 3).
+
 Se o endereço `https://<projeto>.vercel.app` não estiver em `frontendOrigins`, inclua e rode o passo 1 de novo.
 Senão o navegador bloqueia as chamadas à API (CORS). Teste o site por esse endereço, inclusive `/entrar`.
 
@@ -258,7 +260,7 @@ Enquanto a variável `AZURE_API_APP_NAME` não existir, o workflow **API** testa
 4. No GitHub, em *Settings › Pages*, desligue o Pages, que não é mais usado.
 
 > Os *Preview Deployments* da Vercel têm URLs aleatórias e não estão liberados no CORS.
-> Eles abrem, mas sem dados da API.
+> As páginas públicas abrem com os dados do build, mas entrar, buscar e filtrar não funcionam neles.
 
 ### 8. Primeiro acesso
 

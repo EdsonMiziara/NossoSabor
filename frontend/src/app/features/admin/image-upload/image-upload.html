@@ -3,7 +3,7 @@
     <img [src]="src" alt="Foto de capa" />
     <div class="actions">
       <label class="btn btn-sm">
-        <span class="icon">photo_camera</span> Trocar
+        <span class="icon" aria-hidden="true">photo_camera</span> Trocar
         <input
           type="file"
           [accept]="accept"
@@ -18,7 +18,7 @@
         (click)="remove()"
         [disabled]="disabled()"
       >
-        <span class="icon">delete</span> Remover
+        <span class="icon" aria-hidden="true">delete</span> Remover
       </button>
     </div>
     @if (uploading()) {
@@ -44,9 +44,9 @@
       <span class="spinner"></span>
       <strong>Enviando imagem…</strong>
     } @else {
-      <span class="icon">add_photo_alternate</span>
+      <span class="icon" aria-hidden="true">add_photo_alternate</span>
       <strong>Arraste uma foto ou clique para escolher</strong>
-      <small>JPG, PNG, WEBP ou GIF · até 5 MB</small>
+      <small>JPG, PNG, WEBP ou GIF · ela é reduzida e perde a localização antes do envio</small>
     }
   </label>
 }

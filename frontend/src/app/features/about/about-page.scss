@@ -13,6 +13,7 @@
 
   img {
     width: 100%;
+    height: auto;
     aspect-ratio: 1;
     object-fit: cover;
     border-radius: 50%;
@@ -93,7 +94,7 @@
   font-size: 3.4rem;
   font-style: italic;
   line-height: 1;
-  color: color-mix(in srgb, var(--primary) 45%, transparent);
+  color: color-mix(in srgb, var(--primary) 75%, transparent);
 }
 
 .method-section {
@@ -137,6 +138,42 @@
   }
 }
 
+.scale-title {
+  margin: 48px 0 16px;
+  font-size: 1.5rem;
+  scroll-margin-top: calc(var(--header-height) + 16px);
+}
+
+.scale {
+  margin: 0;
+  padding: 8px 24px;
+
+  > div {
+    display: grid;
+    grid-template-columns: 260px 1fr;
+    gap: 4px 24px;
+    padding: 14px 0;
+
+    + div {
+      border-top: 1px solid var(--line);
+    }
+  }
+
+  dt {
+    font-weight: 700;
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  .range {
+    display: inline-block;
+    width: 92px;
+    color: var(--primary);
+  }
+}
+
 .cta {
   margin-top: 40px;
   text-align: center;
@@ -162,7 +199,8 @@
     gap: 8px;
   }
 
-  .method {
+  .method,
+  .scale > div {
     grid-template-columns: 1fr;
   }
 }

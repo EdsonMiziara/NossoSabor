@@ -3,9 +3,6 @@ import { inject, Injectable } from '@angular/core';
 import { map, Observable } from 'rxjs';
 import { API_URL } from './api-url';
 
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-export const ACCEPTED_IMAGE_TYPES = 'image/jpeg,image/png,image/webp,image/gif';
-
 @Injectable({ providedIn: 'root' })
 export class UploadsApi {
   private readonly http = inject(HttpClient);

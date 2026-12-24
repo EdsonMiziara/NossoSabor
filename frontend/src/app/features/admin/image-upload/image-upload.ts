@@ -6,8 +6,14 @@ import {
   ValidationErrors,
   Validator,
 } from '@angular/forms';
+import { from, switchMap } from 'rxjs';
 import { problemMessage } from '../../../core/api/problem';
-import { ACCEPTED_IMAGE_TYPES, MAX_IMAGE_BYTES, UploadsApi } from '../../../core/api/uploads-api';
+import { UploadsApi } from '../../../core/api/uploads-api';
+import {
+  ACCEPTED_IMAGE_TYPES,
+  InvalidImageError,
+  prepareImage,
+} from '../../../core/images/prepare-image';
 import { ImageUrlPipe } from '../../../shared/pipes';
 
 /** Campo de imagem: envia o arquivo para a API e guarda a URL resultante no formulário. */
@@ -85,27 +91,24 @@ export class ImageUpload implements ControlValueAccessor, Validator {
   }
 
   private upload(file: File): void {
-    if (!this.accept.split(',').includes(file.type)) {
-      this.error.set('Use uma imagem JPG, PNG, WEBP ou GIF.');
-      return;
-    }
-    if (file.size > MAX_IMAGE_BYTES) {
-      this.error.set('A imagem deve ter até 5 MB.');
-      return;
-    }
-
     this.error.set(null);
     this.setUploading(true);
-    this.uploads.uploadImage(file).subscribe({
-      next: (url) => {
-        this.setUploading(false);
-        this.setUrl(url);
-      },
-      error: (error: unknown) => {
-        this.setUploading(false);
-        this.error.set(problemMessage(error, 'Não foi possível enviar a imagem.'));
-      },
-    });
+    from(prepareImage(file))
+      .pipe(switchMap((image) => this.uploads.uploadImage(image)))
+      .subscribe({
+        next: (url) => {
+          this.setUploading(false);
+          this.setUrl(url);
+        },
+        error: (error: unknown) => {
+          this.setUploading(false);
+          this.error.set(
+            error instanceof InvalidImageError
+              ? error.message
+              : problemMessage(error, 'Não foi possível enviar a imagem.'),
+          );
+        },
+      });
   }
 
   private setUploading(uploading: boolean): void {

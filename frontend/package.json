@@ -4,12 +4,13 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "ng build",
+    "build": "node scripts/build-site.mjs --sample",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "build:vercel": "node scripts/set-api-url.mjs && ng build",
-    "lint": "eslint .",
-    "e2e": "playwright test"
+    "build:vercel": "node scripts/build-site.mjs",
+    "lint": "eslint . && node scripts/icons.mjs --check",
+    "e2e": "npm run build && playwright test",
+    "icons": "node scripts/icons.mjs"
   },
   "private": true,
   "packageManager": "npm@11.19.0",
@@ -19,7 +20,12 @@
     "@angular/core": "^22.3.4",
     "@angular/forms": "^22.3.4",
     "@angular/platform-browser": "^22.3.4",
+    "@angular/platform-server": "^22.3.4",
     "@angular/router": "^22.3.4",
+    "@angular/ssr": "^22.3.2",
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "maplibre-gl": "^6.23.1",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
