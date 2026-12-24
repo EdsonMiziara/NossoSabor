@@ -67,10 +67,12 @@ internal sealed class FakeRestaurantQueries(FakeRestaurantRepository repository)
 internal sealed class FakeUnitOfWork : IUnitOfWork
 {
     public int Saves { get; private set; }
+    public Action? AfterSave { get; set; }
 
     public Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         Saves++;
+        AfterSave?.Invoke();
         return Task.CompletedTask;
     }
 }
@@ -102,6 +104,7 @@ internal sealed class FakeImageStorage : IImageStorage
 
     public Task DeleteAsync(string url, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         Deleted.Add(url);
         return Task.CompletedTask;
     }

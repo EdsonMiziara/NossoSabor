@@ -100,6 +100,51 @@ test('mostra a mensagem da API quando o serviço de fotos falha', async ({ page 
   await expect(page.getByRole('alert')).toHaveText(title);
 });
 
+test('avisa para esperar quando a foto ainda está sendo enviada', async ({ page }) => {
+  // O envio nunca termina.
+  await page.route(`${SAMPLE_API_URL}/api/uploads/images`, () => {});
+  await page.goto(EDIT_PATH);
+  await expect(page.getByLabel('Nome *')).toHaveValue(cafe.name);
+  const upload = page.waitForRequest(`${SAMPLE_API_URL}/api/uploads/images`);
+  await page.locator('input[type=file]').setInputFiles('public/favicon.png');
+  await upload;
+  await page.getByRole('button', { name: 'Salvar alterações' }).click();
+
+  await expect(page.getByText('Aguarde o envio da foto terminar.')).toBeVisible();
+});
+
+test('mostra o erro em cada campo que passa do limite', async ({ page }) => {
+  await page.goto(EDIT_PATH);
+  await expect(page.getByLabel('Nome *')).toHaveValue(cafe.name);
+  await page.getByLabel('Culinária').fill('a'.repeat(61));
+  await page.getByLabel('Cidade').fill('a'.repeat(81));
+  await page.getByLabel('Endereço').fill('a'.repeat(201));
+  await page.getByRole('button', { name: 'Salvar alterações' }).click();
+  for (const limit of [60, 80, 200]) {
+    await expect(page.getByText(`Use até ${limit} caracteres.`)).toBeVisible();
+  }
+
+  await page.goto(`/painel/restaurantes/${cafe.slug}/avaliar`);
+  await page.getByLabel('Prato destaque').fill('a'.repeat(121));
+  await page.getByLabel('Comentário').fill('a'.repeat(4001));
+  await page.getByRole('button', { name: 'Publicar avaliação' }).click();
+  for (const limit of [120, 4000]) {
+    await expect(page.getByText(`Use até ${limit} caracteres.`)).toBeVisible();
+  }
+});
+
+test('o painel oferece tentar de novo quando a API falha', async ({ page }) => {
+  const list = `${SAMPLE_API_URL}/api/restaurants?*`;
+  await page.route(list, (route) => route.abort());
+  await page.goto('/painel');
+  await expect(page.getByText('Não conseguimos carregar os restaurantes')).toBeVisible();
+  await expect(page.getByText('Nenhum restaurante ainda')).toBeHidden();
+
+  await page.unroute(list);
+  await page.getByRole('button', { name: 'Tentar de novo' }).click();
+  await expect(page.getByRole('link', { name: cafe.name, exact: true })).toBeVisible();
+});
+
 /** Insere um bloco de metadados (APP1) logo no começo do JPEG. */
 function withExif(jpeg: Buffer): Buffer {
   const metadata = Buffer.from('Exif\0\0GPS-SECRETO');

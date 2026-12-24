@@ -101,13 +101,14 @@ export class RestaurantFormPage {
   }
 
   protected save(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
+    // Antes da validação: a foto em envio também deixa o formulário inválido, mas sem erro em nenhum campo.
+    if (this.form.controls.coverImageUrl.hasError('uploading')) {
+      this.toast.error('Aguarde o envio da foto terminar.');
       return;
     }
 
-    if (this.form.controls.coverImageUrl.hasError('uploading')) {
-      this.toast.error('Aguarde o envio da foto terminar.');
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
       return;
     }
 

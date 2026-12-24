@@ -34,6 +34,11 @@ export class DashboardPage {
     params: { sort: 'recent', pageSize: 50 },
   }));
 
+  protected reload(): void {
+    this.restaurants.reload();
+    this.stats.reload();
+  }
+
   protected remove(restaurant: RestaurantSummary): void {
     if (
       !confirm(
@@ -47,8 +52,7 @@ export class DashboardPage {
       next: () => {
         this.deletingId.set(null);
         this.toast.success(`"${restaurant.name}" foi excluído.`);
-        this.restaurants.reload();
-        this.stats.reload();
+        this.reload();
       },
       error: (error: unknown) => {
         this.deletingId.set(null);
