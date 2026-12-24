@@ -53,10 +53,13 @@ public static class DependencyInjection
     private static void AddStorage(IServiceCollection services, IConfiguration configuration)
     {
         var section = configuration.GetSection(StorageOptions.Section);
-        services.AddOptions<StorageOptions>().Bind(section);
+        services.AddOptions<StorageOptions>()
+            .Bind(section)
+            .Validate(o => o.IsValid, "Preencha Storage:Cloudinary (CloudName, ApiKey e ApiSecret) ou use Storage:Provider = Local.")
+            .ValidateOnStart();
 
-        if (section.GetValue<StorageProvider>(nameof(StorageOptions.Provider)) == StorageProvider.AzureBlob)
-            services.AddSingleton<IImageStorage, BlobImageStorage>();
+        if (section.GetValue<StorageProvider>(nameof(StorageOptions.Provider)) == StorageProvider.Cloudinary)
+            services.AddHttpClient<IImageStorage, CloudinaryImageStorage>(http => http.Timeout = TimeSpan.FromSeconds(30));
         else
             services.AddSingleton<IImageStorage, LocalImageStorage>();
     }

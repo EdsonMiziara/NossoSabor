@@ -1,4 +1,5 @@
 using NossoSabor.Application.Abstractions;
+using NossoSabor.Application.Common;
 using NossoSabor.Application.Restaurants;
 using NossoSabor.Domain.Common;
 using NossoSabor.Domain.Restaurants;
@@ -95,8 +96,8 @@ internal sealed class FakeImageStorage : IImageStorage
 {
     public List<string> Deleted { get; } = [];
 
-    public Task<string> SaveAsync(Stream content, ImageFormat format, CancellationToken cancellationToken = default) =>
-        Task.FromResult($"/uploads/test{format.Extension}");
+    public Task<Result<string>> SaveAsync(Stream content, ImageFormat format, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Result<string>.Success($"/uploads/test{format.Extension}"));
 
     public Task DeleteAsync(string url, CancellationToken cancellationToken = default)
     {

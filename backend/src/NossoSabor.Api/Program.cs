@@ -1,4 +1,3 @@
-using Microsoft.AspNetCore.StaticFiles;
 using NossoSabor.Api.Web;
 using NossoSabor.Application;
 using NossoSabor.Infrastructure;
@@ -35,8 +34,10 @@ else
     app.UseHsts();
 
 app.UseHttpsRedirection();
-app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = CacheForAWeek });
-app.UseLocalUploads(CacheForAWeek);
+app.UseStaticFiles(new StaticFileOptions
+{
+    OnPrepareResponse = context => context.Context.Response.Headers.CacheControl = "public, max-age=604800",
+});
 
 app.UseCors();
 app.UseRateLimiter();
@@ -49,6 +50,3 @@ app.MapHealthChecks("/health");
 await app.Services.InitializeDatabaseAsync();
 
 await app.RunAsync();
-
-static void CacheForAWeek(StaticFileResponseContext context) =>
-    context.Context.Response.Headers.CacheControl = "public, max-age=604800";

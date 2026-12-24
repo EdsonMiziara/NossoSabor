@@ -2,7 +2,9 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using NossoSabor.Application.Auth;
 using NossoSabor.Infrastructure.Persistence;
 using Testcontainers.MsSql;
@@ -18,6 +20,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public const string AuthorEmail = "autor@exemplo.com";
     public const string AuthorName = "Autor de Teste";
 
+    private static readonly WebApplicationFactoryClientOptions HttpsClient = new() { BaseAddress = new Uri("https://localhost") };
+
+    // Igual em todas as APIs do teste, para o mesmo token valer em todas.
+    private readonly string _jwtKey = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
     private readonly string _databaseName = $"NossoSabor_Tests_{Guid.NewGuid():N}";
     private MsSqlContainer? _container;
     private string? _authorToken;
@@ -43,16 +49,21 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         ConnectionString = _container.GetConnectionString();
     }
 
-    public HttpClient CreateVisitorClient() =>
-        CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+    public HttpClient CreateVisitorClient() => CreateClient(HttpsClient);
 
-    /// <summary>Cliente já autenticado. O token é reaproveitado porque a API limita os logins por minuto.</summary>
-    public async Task<HttpClient> CreateAuthorClientAsync()
+    /// <summary>Cliente já autenticado, em uma API sem serviços externos configurados.</summary>
+    public Task<HttpClient> CreateAuthorClientAsync() => AuthenticateAsync(CreateVisitorClient());
+
+    /// <summary>Cliente já autenticado, em uma API com outras configurações e a internet simulada.</summary>
+    public Task<HttpClient> CreateAuthorClientAsync(ExternalServiceStub externalService, params (string Key, string Value)[] settings)
     {
-        var client = CreateVisitorClient();
-        _authorToken ??= await LoginAsync(client);
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _authorToken);
-        return client;
+        var api = WithWebHostBuilder(builder =>
+        {
+            foreach (var (key, value) in settings) builder.UseSetting(key, value);
+            builder.ConfigureTestServices(services => services.ConfigureHttpClientDefaults(http =>
+                http.ConfigurePrimaryHttpMessageHandler(() => externalService)));
+        });
+        return AuthenticateAsync(api.CreateClient(HttpsClient));
     }
 
     async Task IAsyncLifetime.DisposeAsync()
@@ -78,12 +89,20 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // Ambiente próprio, para não ler o appsettings.Development.json de quem está rodando.
         builder.UseEnvironment("Testing");
         builder.UseSetting("ConnectionStrings:Default", ConnectionString);
-        builder.UseSetting("Jwt:Key", Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"));
+        builder.UseSetting("Jwt:Key", _jwtKey);
         builder.UseSetting("Storage:Local:RootPath", UploadsPath);
         builder.UseSetting("Seed:DemoData", "true");
         builder.UseSetting("Seed:Users:0:Email", AuthorEmail);
         builder.UseSetting("Seed:Users:0:DisplayName", AuthorName);
         builder.UseSetting("Seed:Users:0:Password", AuthorPassword);
+    }
+
+    /// <summary>O token é reaproveitado porque a API limita os logins por minuto.</summary>
+    private async Task<HttpClient> AuthenticateAsync(HttpClient client)
+    {
+        _authorToken ??= await LoginAsync(client);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _authorToken);
+        return client;
     }
 
     private async Task<string> LoginAsync(HttpClient client)

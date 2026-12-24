@@ -7,19 +7,13 @@ public sealed class ImageService(IImageStorage storage)
 {
     public const long MaxBytes = 5 * 1024 * 1024;
 
-    private static readonly Error TooLarge =
-        Error.Validation("image.too_large", "A imagem deve ter até 5 MB.");
-
-    private static readonly Error UnsupportedFormat =
-        Error.Validation("image.unsupported", "Formato não suportado. Use JPG, PNG, WEBP ou GIF.");
-
     public async Task<Result<string>> UploadAsync(Stream content, long length, CancellationToken cancellationToken = default)
     {
-        if (length is <= 0 or > MaxBytes) return TooLarge;
+        if (length is <= 0 or > MaxBytes) return ImageErrors.TooLarge;
 
         // Detecta o formato pelos "magic bytes" em vez de confiar no Content-Type enviado pelo cliente.
         var format = await DetectFormatAsync(content, cancellationToken);
-        if (format is null) return UnsupportedFormat;
+        if (format is null) return ImageErrors.UnsupportedFormat;
 
         return await storage.SaveAsync(content, format, cancellationToken);
     }

@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Mvc;
 using NossoSabor.Api.Controllers;
 using NossoSabor.Application.Auth;
 using NossoSabor.Application.Restaurants;
@@ -10,8 +9,6 @@ namespace NossoSabor.IntegrationTests;
 /// <summary>O que os autores fazem no painel, do login à exclusão, com a API e o banco de verdade.</summary>
 public sealed class AuthorFlowTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0, 0, 0, 0, 0, 0, 0, 0];
-
     [Fact]
     public async Task Login_ComSenhaErrada_Devolve401()
     {
@@ -36,7 +33,7 @@ public sealed class AuthorFlowTests(ApiFactory factory) : IClassFixture<ApiFacto
     {
         var author = await factory.CreateAuthorClientAsync();
 
-        var response = await author.PostAsJsonAsync("/api/restaurants", Command("Pão & Prosa"));
+        var response = await author.PostAsJsonAsync("/api/restaurants", TestData.Restaurant("Pão & Prosa"));
 
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var found = await factory.CreateVisitorClient().GetFromJsonAsync<RestaurantDetailDto>(response.Headers.Location);
@@ -49,18 +46,18 @@ public sealed class AuthorFlowTests(ApiFactory factory) : IClassFixture<ApiFacto
     {
         var author = await factory.CreateAuthorClientAsync();
 
-        var response = await author.PostAsJsonAsync("/api/restaurants", Command(" "));
+        var response = await author.PostAsJsonAsync("/api/restaurants", TestData.Restaurant(" "));
 
-        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "slug.empty");
+        await response.AssertProblemAsync(HttpStatusCode.BadRequest, "slug.empty");
     }
 
     [Fact]
     public async Task Update_TrocandoONome_TrocaOEndereco()
     {
         var author = await factory.CreateAuthorClientAsync();
-        var created = await CreateRestaurantAsync(author, Command("Nome Antigo"));
+        var created = await author.CreateRestaurantAsync(TestData.Restaurant("Nome Antigo"));
 
-        var response = await author.PutAsJsonAsync($"/api/restaurants/{created.Id}", Command("Nome Novo") with { City = "Araxá" });
+        var response = await author.PutAsJsonAsync($"/api/restaurants/{created.Id}", TestData.Restaurant("Nome Novo") with { City = "Araxá" });
 
         response.EnsureSuccessStatusCode();
         var updated = await author.GetFromJsonAsync<RestaurantDetailDto>("/api/restaurants/nome-novo");
@@ -72,7 +69,7 @@ public sealed class AuthorFlowTests(ApiFactory factory) : IClassFixture<ApiFacto
     public async Task Review_SalvaDuasVezes_AtualizaAMesmaAvaliacao()
     {
         var author = await factory.CreateAuthorClientAsync();
-        var created = await CreateRestaurantAsync(author, Command("Avaliado Duas Vezes"));
+        var created = await author.CreateRestaurantAsync(TestData.Restaurant("Avaliado Duas Vezes"));
         var url = $"/api/restaurants/{created.Id}/reviews/me";
 
         (await author.PutAsJsonAsync(url, new SaveReviewCommand(3, 3, null, null, null, "Razoável", null))).EnsureSuccessStatusCode();
@@ -89,7 +86,7 @@ public sealed class AuthorFlowTests(ApiFactory factory) : IClassFixture<ApiFacto
     public async Task Review_Excluida_DeixaORestauranteSemNota()
     {
         var author = await factory.CreateAuthorClientAsync();
-        var created = await CreateRestaurantAsync(author, Command("Sem Avaliação"));
+        var created = await author.CreateRestaurantAsync(TestData.Restaurant("Sem Avaliação"));
         var url = $"/api/restaurants/{created.Id}/reviews/me";
         (await author.PutAsJsonAsync(url, new SaveReviewCommand(4, null, null, null, null, null, null))).EnsureSuccessStatusCode();
 
@@ -105,7 +102,7 @@ public sealed class AuthorFlowTests(ApiFactory factory) : IClassFixture<ApiFacto
     public async Task Delete_RestauranteComAvaliacao_RemoveTudo()
     {
         var author = await factory.CreateAuthorClientAsync();
-        var created = await CreateRestaurantAsync(author, Command("Vai Sumir"));
+        var created = await author.CreateRestaurantAsync(TestData.Restaurant("Vai Sumir"));
         var review = new SaveReviewCommand(4, null, null, null, null, null, null);
         (await author.PutAsJsonAsync($"/api/restaurants/{created.Id}/reviews/me", review)).EnsureSuccessStatusCode();
 
@@ -120,15 +117,15 @@ public sealed class AuthorFlowTests(ApiFactory factory) : IClassFixture<ApiFacto
     {
         var author = await factory.CreateAuthorClientAsync();
 
-        var response = await UploadAsync(author, "<script>alert(1)</script>"u8.ToArray());
+        var response = await author.UploadAsync("<script>alert(1)</script>"u8.ToArray());
 
-        await AssertProblemAsync(response, HttpStatusCode.BadRequest, "image.unsupported");
+        await response.AssertProblemAsync(HttpStatusCode.BadRequest, "image.unsupported");
     }
 
     [Fact]
     public async Task Upload_SemLogin_Devolve401()
     {
-        var response = await UploadAsync(factory.CreateVisitorClient(), Jpeg);
+        var response = await factory.CreateVisitorClient().UploadAsync(TestData.Jpeg);
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
@@ -139,9 +136,9 @@ public sealed class AuthorFlowTests(ApiFactory factory) : IClassFixture<ApiFacto
         var author = await factory.CreateAuthorClientAsync();
         var firstCover = await UploadCoverAsync(author);
         var secondCover = await UploadCoverAsync(author);
-        var created = await CreateRestaurantAsync(author, Command("Com Foto") with { CoverImageUrl = firstCover });
+        var created = await author.CreateRestaurantAsync(TestData.Restaurant("Com Foto") with { CoverImageUrl = firstCover });
 
-        await author.PutAsJsonAsync($"/api/restaurants/{created.Id}", Command("Com Foto") with { CoverImageUrl = secondCover });
+        await author.PutAsJsonAsync($"/api/restaurants/{created.Id}", TestData.Restaurant("Com Foto") with { CoverImageUrl = secondCover });
         Assert.False(File.Exists(PathOf(firstCover)));
         Assert.True(File.Exists(PathOf(secondCover)));
 
@@ -149,35 +146,12 @@ public sealed class AuthorFlowTests(ApiFactory factory) : IClassFixture<ApiFacto
         Assert.False(File.Exists(PathOf(secondCover)));
     }
 
-    private static SaveRestaurantCommand Command(string name) =>
-        new(name, "Resumo de teste", "Cafeteria", "Uberaba", null, 2, null, null, null, null);
-
-    private static async Task<RestaurantDetailDto> CreateRestaurantAsync(HttpClient author, SaveRestaurantCommand command)
-    {
-        var response = await author.PostAsJsonAsync("/api/restaurants", command);
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<RestaurantDetailDto>())!;
-    }
-
     private static async Task<string> UploadCoverAsync(HttpClient author)
     {
-        var response = await UploadAsync(author, Jpeg);
+        var response = await author.UploadAsync(TestData.Jpeg);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<UploadResponse>())!.Url;
     }
 
-    private static async Task<HttpResponseMessage> UploadAsync(HttpClient client, byte[] bytes)
-    {
-        using var form = new MultipartFormDataContent { { new ByteArrayContent(bytes), "file", "foto.jpg" } };
-        return await client.PostAsync("/api/uploads/images", form);
-    }
-
     private string PathOf(string url) => Path.Combine(factory.UploadsPath, url["/uploads/".Length..]);
-
-    private static async Task AssertProblemAsync(HttpResponseMessage response, HttpStatusCode status, string code)
-    {
-        Assert.Equal(status, response.StatusCode);
-        var problem = await response.Content.ReadFromJsonAsync<ProblemDetails>();
-        Assert.Equal(code, problem?.Extensions["code"]?.ToString());
-    }
 }
