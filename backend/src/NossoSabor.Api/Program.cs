@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.StaticFiles;
 using NossoSabor.Api.Web;
 using NossoSabor.Application;
 using NossoSabor.Infrastructure;
@@ -11,7 +12,7 @@ builder.Services
     .AddInfrastructure(builder.Configuration)
     .AddWebApi(builder.Configuration);
 
-// Uploads locais ficam em wwwroot/uploads, servidos como arquivos estáticos.
+// Uploads locais ficam em wwwroot/uploads, a não ser que Storage:Local:RootPath aponte para outra pasta.
 builder.Services.PostConfigure<StorageOptions>(o =>
 {
     if (string.IsNullOrWhiteSpace(o.Local.RootPath))
@@ -30,10 +31,8 @@ else
     app.UseHsts();
 
 app.UseHttpsRedirection();
-app.UseStaticFiles(new StaticFileOptions
-{
-    OnPrepareResponse = ctx => ctx.Context.Response.Headers.CacheControl = "public, max-age=604800",
-});
+app.UseStaticFiles(new StaticFileOptions { OnPrepareResponse = CacheForAWeek });
+app.UseLocalUploads(CacheForAWeek);
 
 app.UseCors();
 app.UseRateLimiter();
@@ -46,3 +45,6 @@ app.MapHealthChecks("/health");
 await app.Services.InitializeDatabaseAsync();
 
 await app.RunAsync();
+
+static void CacheForAWeek(StaticFileResponseContext context) =>
+    context.Context.Response.Headers.CacheControl = "public, max-age=604800";
