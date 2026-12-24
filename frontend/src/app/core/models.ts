@@ -13,9 +13,15 @@ export interface AuthResult {
   user: User;
 }
 
+/** Os dois juntos ou nenhum. */
+export interface Coordinates {
+  latitude: number | null;
+  longitude: number | null;
+}
+
 export type PriceLevel = 1 | 2 | 3 | 4;
 
-export interface RestaurantSummary {
+export interface RestaurantSummary extends Coordinates {
   id: string;
   slug: string;
   name: string;
@@ -72,7 +78,7 @@ export interface RestaurantListQuery {
   pageSize?: number;
 }
 
-export interface SaveRestaurantRequest {
+export interface SaveRestaurantRequest extends Coordinates {
   name: string;
   summary: string;
   cuisine: string | null;
@@ -115,3 +121,32 @@ export const REVIEW_CRITERIA = [
   label: string;
   icon: string;
 }[];
+
+/** O que cada nota quer dizer, da maior para a menor. */
+export const RATING_SCALE = [
+  {
+    from: 5,
+    range: '5',
+    label: 'Inesquecível',
+    text: 'Voltaríamos amanhã e levaríamos os amigos.',
+  },
+  { from: 4, range: '4 e 4,5', label: 'Muito bom', text: 'Recomendamos sem pensar duas vezes.' },
+  {
+    from: 3,
+    range: '3 e 3,5',
+    label: 'Bom',
+    text: 'Valeu a visita, com um detalhe ou outro a melhorar.',
+  },
+  { from: 2, range: '2 e 2,5', label: 'Regular', text: 'Teve pontos bons, mas esperávamos mais.' },
+  {
+    from: 0.5,
+    range: '0,5 a 1,5',
+    label: 'Não voltaríamos',
+    text: 'A experiência não funcionou para nós.',
+  },
+] as const;
+
+/** Faixa da escala em que a nota (ou a média) cai. */
+export function ratingLevel(rating: number): (typeof RATING_SCALE)[number] {
+  return RATING_SCALE.find(({ from }) => rating >= from) ?? RATING_SCALE[RATING_SCALE.length - 1];
+}

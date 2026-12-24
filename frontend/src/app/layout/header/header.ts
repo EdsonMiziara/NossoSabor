@@ -3,6 +3,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/ro
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
 import { AuthStore } from '../../core/auth/auth-store';
+import { ToastService } from '../../core/toast/toast-service';
 
 @Component({
   selector: 'app-header',
@@ -18,6 +19,7 @@ import { AuthStore } from '../../core/auth/auth-store';
 })
 export class Header {
   protected readonly auth = inject(AuthStore);
+  private readonly toast = inject(ToastService);
   protected readonly menuOpen = signal(false);
   protected readonly scrolled = signal(false);
 
@@ -39,6 +41,16 @@ export class Header {
 
   protected onScroll(): void {
     this.scrolled.set(window.scrollY > 8);
+  }
+
+  protected logout(): void {
+    this.auth.logout().subscribe((confirmed) => {
+      if (confirmed) this.toast.success('Você saiu em todos os aparelhos.');
+      else
+        this.toast.error(
+          'Você saiu deste aparelho, mas as sessões em outros podem continuar abertas.',
+        );
+    });
   }
 
   protected firstName(): string {

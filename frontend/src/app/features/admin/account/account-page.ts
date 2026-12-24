@@ -56,7 +56,7 @@ export class AccountPage {
       next: () => {
         this.saving.set(false);
         this.form.reset();
-        this.toast.success('Senha alterada com sucesso!');
+        this.toast.success('Senha alterada! Os outros aparelhos vão precisar entrar de novo.');
       },
       error: (error: unknown) => {
         this.saving.set(false);

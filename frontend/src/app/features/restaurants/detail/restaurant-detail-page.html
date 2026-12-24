@@ -25,19 +25,29 @@
   <section class="container hero-wrap">
     <div class="hero">
       @if (r.coverImageUrl | imageUrl; as src) {
-        <img class="cover" [src]="src" [alt]="r.name" />
+        <img
+          class="cover"
+          [ngSrc]="src"
+          [alt]="r.name"
+          fill
+          ngSrcset="480w, 800w, 1200w, 1600w"
+          sizes="(max-width: 1200px) 94vw, 1136px"
+          priority
+        />
       }
       <div class="hero-overlay">
         <div class="hero-content fade-up">
           <a routerLink="/restaurantes" class="back"
-            ><span class="icon">arrow_back</span> Restaurantes</a
+            ><span class="icon" aria-hidden="true">arrow_back</span> Restaurantes</a
           >
           <div class="tags">
             @if (r.cuisine) {
               <span class="tag">{{ r.cuisine }}</span>
             }
             @if (r.city) {
-              <span class="tag"><span class="icon">location_on</span>{{ r.city }}</span>
+              <span class="tag"
+                ><span class="icon" aria-hidden="true">location_on</span>{{ r.city }}</span
+              >
             }
             @if (r.priceLevel) {
               <span class="tag">{{ r.priceLevel | priceLevel }}</span>
@@ -74,6 +84,7 @@
                 <div class="review-score">
                   <span class="big">{{ review.rating | rating }}</span>
                   <app-star-rating [value]="review.rating" size="sm" />
+                  <small class="muted">{{ review.rating | ratingLabel }}</small>
                 </div>
               </header>
 
@@ -83,7 +94,7 @@
 
               @if (review.highlightDish) {
                 <p class="dish">
-                  <span class="icon">award_star</span> Prato destaque:
+                  <span class="icon" aria-hidden="true">award_star</span> Prato destaque:
                   <strong>{{ review.highlightDish }}</strong>
                 </p>
               }
@@ -94,7 +105,7 @@
                     @if (review[c.key]; as score) {
                       <div class="criterion">
                         <dt>
-                          <span class="icon">{{ c.icon }}</span
+                          <span class="icon" aria-hidden="true">{{ c.icon }}</span
                           >{{ c.label }}
                         </dt>
                         <dd>
@@ -125,21 +136,27 @@
           <span class="label">Nota do casal</span>
           <span class="value">{{ r.averageRating | rating }}</span>
           <app-star-rating [value]="r.averageRating" size="lg" />
+          @if (r.averageRating != null) {
+            <a routerLink="/sobre" fragment="notas" class="meaning">{{
+              r.averageRating | ratingLabel
+            }}</a>
+          }
         </div>
 
         <ul class="facts">
           @if (r.visitedOn) {
             <li>
-              <span class="icon">calendar_month</span> Visitamos em
+              <span class="icon" aria-hidden="true">calendar_month</span> Visitamos em
               {{ r.visitedOn | date: "MMMM 'de' y" }}
             </li>
           }
           @if (r.address) {
-            <li><span class="icon">location_on</span> {{ r.address }}</li>
+            <li><span class="icon" aria-hidden="true">location_on</span> {{ r.address }}</li>
           }
           @if (r.priceLevel) {
             <li>
-              <span class="icon">payments</span> Faixa de preço {{ r.priceLevel | priceLevel }}
+              <span class="icon" aria-hidden="true">payments</span> Faixa de preço
+              {{ r.priceLevel | priceLevel }}
             </li>
           }
         </ul>
@@ -147,12 +164,12 @@
         <div class="links">
           @if (r.mapsUrl) {
             <a class="btn btn-ghost btn-sm" [href]="r.mapsUrl" target="_blank" rel="noopener">
-              <span class="icon">map</span> Como chegar
+              <span class="icon" aria-hidden="true">map</span> Como chegar
             </a>
           }
           @if (r.instagramUrl) {
             <a class="btn btn-ghost btn-sm" [href]="r.instagramUrl" target="_blank" rel="noopener">
-              <span class="icon">photo_camera</span> Instagram
+              <span class="icon" aria-hidden="true">photo_camera</span> Instagram
             </a>
           }
         </div>
@@ -162,11 +179,11 @@
         <div class="card author-actions">
           <strong>Área dos autores</strong>
           <a class="btn btn-sm" [routerLink]="['/painel/restaurantes', r.slug, 'avaliar']">
-            <span class="icon">{{ myReview() ? 'edit_note' : 'star' }}</span>
+            <span class="icon" aria-hidden="true">{{ myReview() ? 'edit_note' : 'star' }}</span>
             {{ myReview() ? 'Editar minha avaliação' : 'Fazer minha avaliação' }}
           </a>
           <a class="btn btn-ghost btn-sm" [routerLink]="['/painel/restaurantes', r.slug, 'editar']">
-            <span class="icon">edit</span> Editar restaurante
+            <span class="icon" aria-hidden="true">edit</span> Editar restaurante
           </a>
         </div>
       }

@@ -1,0 +1,25 @@
+name: Infra
+
+# Só valida o Bicep. Criar ou mudar recursos no Azure é sempre manual (veja o README).
+on:
+  push:
+    branches: [main]
+    paths: ['infra/**', '.github/workflows/infra.yml']
+  pull_request:
+    paths: ['infra/**', '.github/workflows/infra.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      JWT_KEY: valor-de-exemplo-so-para-validar-o-arquivo
+      AUTHORS_PASSWORD: valor-de-exemplo
+      CLOUDINARY_API_SECRET: valor-de-exemplo
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: az bicep build --file infra/main.bicep --stdout > /dev/null
+      - run: az bicep build-params --file infra/main.example.bicepparam --stdout > /dev/null

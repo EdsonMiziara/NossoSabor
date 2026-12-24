@@ -2,7 +2,21 @@
    Nosso Sabor — design system global
    Paleta herdada do site original (creme, oliva, terracota, sálvia),
    refinada para mais contraste e com tema escuro automático.
+   Toda cor de texto tem contraste de pelo menos 4,5 sobre --bg, --bg-elevated e --surface.
    ========================================================= */
+
+@use '@fontsource-variable/fraunces/opsz.css';
+@use '@fontsource-variable/fraunces/opsz-italic.css';
+@use '@fontsource-variable/plus-jakarta-sans/wght.css';
+
+/* Só os ícones usados no site. Para incluir um novo: npm run icons */
+@font-face {
+  font-family: 'Material Symbols Rounded';
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url('./fonts/material-symbols.woff2') format('woff2');
+}
 
 :root {
   color-scheme: light dark;
@@ -13,15 +27,15 @@
   --surface: #efe3d2;
   --ink: #2a2723;
   --ink-soft: #5d5850;
-  --ink-muted: #8a8378;
+  --ink-muted: #665f55;
   --line: #e2d4c0;
 
-  --primary: #a4562f; /* terracota */
+  --primary: #9a4e29; /* terracota */
   --primary-strong: #8a4524;
   --primary-soft: #f3dccd;
   --on-primary: #fffaf3;
-  --olive: #6f6c5c;
-  --sage: #75826f;
+  --olive: #5f5c4e;
+  --sage: #56634f;
   --sage-soft: #dfe5d9;
   --peach: #d98e6f;
   --star: #e0a43a;
@@ -30,8 +44,8 @@
   --success: #3d7a4b;
 
   /* Tipografia */
-  --font-display: 'Fraunces', Georgia, serif;
-  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Fraunces Variable', Georgia, serif;
+  --font-body: 'Plus Jakarta Sans Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Forma e profundidade */
   --radius-sm: 10px;
@@ -54,14 +68,16 @@
     --surface: #2d2a25;
     --ink: #f3ebe0;
     --ink-soft: #c9c0b3;
-    --ink-muted: #968d80;
+    --ink-muted: #a39a8c;
     --line: #3a362f;
 
     --primary: #e08a5f;
     --primary-strong: #f0a07a;
     --primary-soft: #3d2a20;
     --on-primary: #1b1a17;
+    --sage: #9fae98;
     --sage-soft: #2b3128;
+    --success: #7fbf8d;
     --danger: #f2b8b5;
     --danger-soft: #4a2524;
 
@@ -209,23 +225,18 @@ p {
   font-style: normal;
   font-size: 1.25em;
   line-height: 1;
+  /* O nome só vira desenho em minúsculas e sem espaço entre as letras. */
+  letter-spacing: normal;
+  text-transform: none;
   display: inline-block;
   vertical-align: middle;
   white-space: nowrap;
   direction: ltr;
-  font-variation-settings:
-    'FILL' 0,
-    'wght' 400,
-    'GRAD' 0,
-    'opsz' 24;
+  font-variation-settings: 'FILL' 0;
   user-select: none;
 
   &.filled {
-    font-variation-settings:
-      'FILL' 1,
-      'wght' 400,
-      'GRAD' 0,
-      'opsz' 24;
+    font-variation-settings: 'FILL' 1;
   }
 }
 

@@ -8,7 +8,7 @@
   <div class="grid">
     <div class="card panel">
       <div class="panel-head">
-        <span class="icon badge">mail</span>
+        <span class="icon badge" aria-hidden="true">mail</span>
         <div>
           <h2>Mande um e-mail</h2>
           <p class="muted">Respondemos em até dois dias.</p>
@@ -17,7 +17,7 @@
 
       @if (sent()) {
         <div class="success">
-          <span class="icon filled">mark_email_read</span>
+          <span class="icon filled" aria-hidden="true">mark_email_read</span>
           <p><strong>Mensagem enviada!</strong> Obrigado pelo contato.</p>
           <button class="btn btn-ghost btn-sm" (click)="sent.set(false)">Enviar outra</button>
         </div>
@@ -54,7 +54,8 @@
           </div>
 
           <button type="submit" class="btn" [disabled]="sending()">
-            {{ sending() ? 'Enviando…' : 'Enviar e-mail' }} <span class="icon">send</span>
+            {{ sending() ? 'Enviando…' : 'Enviar e-mail' }}
+            <span class="icon" aria-hidden="true">send</span>
           </button>
         </form>
       }
@@ -62,7 +63,7 @@
 
     <div class="card panel whatsapp">
       <div class="panel-head">
-        <span class="icon badge">chat</span>
+        <span class="icon badge" aria-hidden="true">chat</span>
         <div>
           <h2>Chame no WhatsApp</h2>
           <p class="muted">Mais rápido para uma dica de última hora.</p>
@@ -81,7 +82,7 @@
           ></textarea>
         </div>
         <button type="submit" class="btn" [disabled]="whatsappForm.invalid">
-          Iniciar conversa <span class="icon">open_in_new</span>
+          Iniciar conversa <span class="icon" aria-hidden="true">open_in_new</span>
         </button>
       </form>
     </div>

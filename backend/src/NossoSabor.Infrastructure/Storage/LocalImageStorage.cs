@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Options;
 using NossoSabor.Application.Abstractions;
+using NossoSabor.Application.Common;
 
 namespace NossoSabor.Infrastructure.Storage;
 
@@ -8,7 +9,7 @@ internal sealed class LocalImageStorage(IOptions<StorageOptions> options, TimePr
 {
     private readonly LocalStorageOptions _options = options.Value.Local;
 
-    public async Task<string> SaveAsync(Stream content, ImageFormat format, CancellationToken cancellationToken = default)
+    public async Task<Result<string>> SaveAsync(Stream content, ImageFormat format, CancellationToken cancellationToken = default)
     {
         var relativePath = ImageFileName.Create(format, clock);
         var fullPath = Path.Combine(_options.RootPath, relativePath);

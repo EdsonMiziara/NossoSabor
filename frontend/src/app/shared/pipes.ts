@@ -1,6 +1,6 @@
 import { inject, Pipe, PipeTransform } from '@angular/core';
 import { API_URL } from '../core/api/api-url';
-import { PriceLevel } from '../core/models';
+import { PriceLevel, ratingLevel } from '../core/models';
 
 /** Resolve URLs relativas da API (ex.: "/uploads/x.jpg") para absolutas. */
 @Pipe({ name: 'imageUrl' })
@@ -28,5 +28,13 @@ export class RatingPipe implements PipeTransform {
     return value == null
       ? '–'
       : value.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  }
+}
+
+/** 4.5 → "Muito bom" */
+@Pipe({ name: 'ratingLabel' })
+export class RatingLabelPipe implements PipeTransform {
+  transform(value: number): string {
+    return ratingLevel(value).label;
   }
 }

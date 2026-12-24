@@ -1,11 +1,12 @@
 // =============================================================
 // Nosso Sabor — infraestrutura no Azure
 //
-//   (frontend Angular hospedado na Vercel, fora deste template)
-//   App Service Linux (F1/B1) .... API .NET 10 com Managed Identity
-//   Azure SQL serverless (free) .. banco, autenticação só via Entra ID
-//   Storage Account .............. fotos dos restaurantes (container público)
-//   Key Vault .................... chave JWT e senha inicial dos autores
+//   (site Angular na Vercel e fotos no Cloudinary, fora deste template)
+//   App Service Linux F1 (grátis)  API .NET 10 com Managed Identity
+//   Azure SQL serverless (grátis)  banco, autenticação só via Entra ID
+//
+//   Só entram aqui recursos que são gratuitos para sempre. Por isso não há Key Vault
+//   (cobra por operação) nem Storage Account (só é grátis nos primeiros 12 meses).
 //
 // Deploy:
 //   az deployment group create -g rg-nossosabor -f infra/main.bicep -p infra/main.bicepparam
@@ -21,8 +22,8 @@ param appName string = 'nossosabor'
 @description('Região dos recursos.')
 param location string = resourceGroup().location
 
-@description('Plano da API: F1 (gratuito, "dorme" sem uso) ou B1 (~US$ 13/mês, sempre ligado).')
-@allowed(['F1', 'B1'])
+@description('Plano da API. Só o F1 é gratuito; os outros ficam bloqueados para evitar cobrança.')
+@allowed(['F1'])
 param apiPlanSku string = 'F1'
 
 @description('Endereços do site na Vercel liberados no CORS, ex.: ["https://nossosabor.vercel.app"].')
@@ -48,14 +49,35 @@ param authors array
 @minLength(8)
 param authorsInitialPassword string
 
+@description('Cloud name da conta gratuita do Cloudinary, onde ficam as fotos.')
+@minLength(1)
+param cloudinaryCloudName string
+
+@description('API key do Cloudinary (Settings > API Keys).')
+@minLength(1)
+param cloudinaryApiKey string
+
+@description('API secret do Cloudinary.')
+@secure()
+@minLength(1)
+param cloudinaryApiSecret string
+
+@description('Deploy Hook da Vercel, para refazer o site quando o conteúdo mudar. Vazio desliga o aviso.')
+@secure()
+param vercelDeployHookUrl string = ''
+
+@description('Nominatim, para achar as coordenadas pelo endereço. Vazio desliga. Regras de uso: https://operations.osmfoundation.org/policies/nominatim/')
+param geocodingBaseUrl string = ''
+
+@description('Cria os 3 restaurantes do site antigo se o banco estiver vazio. Use true só no primeiro deploy.')
+param seedDemoData bool = false
+
 var suffix = uniqueString(resourceGroup().id)
 var names = {
   plan: 'plan-${appName}'
   api: 'app-${appName}-api-${suffix}'
   sqlServer: 'sql-${appName}-${suffix}'
   database: 'sqldb-${appName}'
-  storage: take('st${appName}${suffix}', 24)
-  keyVault: take('kv-${appName}-${suffix}', 24)
 }
 
 // ---------- Banco de dados ----------
@@ -93,62 +115,11 @@ resource database 'Microsoft.Sql/servers/databases@2023-08-01-preview' = {
   properties: {
     useFreeLimit: true
     freeLimitExhaustionBehavior: 'AutoPause'
-    autoPauseDelay: 15 // minutos sem uso até pausar; menos tempo acordado = cota grátis dura mais
+    autoPauseDelay: 60 // com useFreeLimit + AutoPause, o Azure só aceita o valor padrão (60 min)
     minCapacity: json('0.5')
     maxSizeBytes: 34359738368
+    requestedBackupStorageRedundancy: 'Local' // a configuração da oferta gratuita
   }
-}
-
-// ---------- Fotos ----------
-
-resource storage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
-  name: names.storage
-  location: location
-  sku: { name: 'Standard_LRS' }
-  kind: 'StorageV2'
-  properties: {
-    minimumTlsVersion: 'TLS1_2'
-    supportsHttpsTrafficOnly: true
-    allowBlobPublicAccess: true // as fotos são públicas por natureza
-    allowSharedKeyAccess: false // escrita só via Managed Identity
-  }
-}
-
-resource blobService 'Microsoft.Storage/storageAccounts/blobServices@2023-05-01' = {
-  parent: storage
-  name: 'default'
-}
-
-resource imagesContainer 'Microsoft.Storage/storageAccounts/blobServices/containers@2023-05-01' = {
-  parent: blobService
-  name: 'images'
-  properties: { publicAccess: 'Blob' }
-}
-
-// ---------- Segredos ----------
-
-resource keyVault 'Microsoft.KeyVault/vaults@2023-07-01' = {
-  name: names.keyVault
-  location: location
-  properties: {
-    tenantId: subscription().tenantId
-    sku: { family: 'A', name: 'standard' }
-    enableRbacAuthorization: true
-    enableSoftDelete: true
-    softDeleteRetentionInDays: 7
-  }
-}
-
-resource jwtKeySecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
-  parent: keyVault
-  name: 'jwt-key'
-  properties: { value: jwtKey }
-}
-
-resource authorsPasswordSecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = {
-  parent: keyVault
-  name: 'authors-initial-password'
-  properties: { value: authorsInitialPassword }
 }
 
 // ---------- API ----------
@@ -156,13 +127,10 @@ resource authorsPasswordSecret 'Microsoft.KeyVault/vaults/secrets@2023-07-01' = 
 resource plan 'Microsoft.Web/serverfarms@2023-12-01' = {
   name: names.plan
   location: location
-  sku: { name: apiPlanSku, tier: isFreePlan ? 'Free' : 'Basic' }
+  sku: { name: apiPlanSku, tier: 'Free' }
   kind: 'linux'
   properties: { reserved: true }
 }
-
-// O plano gratuito não permite "Always On" nem health check.
-var isFreePlan = apiPlanSku == 'F1'
 
 var corsSettings = map(range(0, length(frontendOrigins)), i => {
   name: 'Cors__AllowedOrigins__${i}'
@@ -172,7 +140,7 @@ var corsSettings = map(range(0, length(frontendOrigins)), i => {
 var authorSettings = flatten(map(range(0, length(authors)), i => [
   { name: 'Seed__Users__${i}__Email', value: authors[i].email }
   { name: 'Seed__Users__${i}__DisplayName', value: authors[i].displayName }
-  { name: 'Seed__Users__${i}__Password', value: '@Microsoft.KeyVault(SecretUri=${authorsPasswordSecret.properties.secretUri})' }
+  { name: 'Seed__Users__${i}__Password', value: authorsInitialPassword }
 ]))
 
 resource api 'Microsoft.Web/sites@2023-12-01' = {
@@ -185,49 +153,25 @@ resource api 'Microsoft.Web/sites@2023-12-01' = {
     httpsOnly: true
     siteConfig: {
       linuxFxVersion: 'DOTNETCORE|10.0'
-      alwaysOn: !isFreePlan
+      alwaysOn: false // não existe no plano gratuito
       ftpsState: 'Disabled'
       minTlsVersion: '1.2'
       http20Enabled: true
-      healthCheckPath: isFreePlan ? null : '/health'
       appSettings: concat([
         { name: 'ASPNETCORE_ENVIRONMENT', value: 'Production' }
         { name: 'ConnectionStrings__Default', value: 'Server=tcp:${sqlServer.properties.fullyQualifiedDomainName},1433;Database=${names.database};Authentication=Active Directory Default;Encrypt=True;TrustServerCertificate=False;Connection Timeout=60;' }
-        { name: 'Jwt__Key', value: '@Microsoft.KeyVault(SecretUri=${jwtKeySecret.properties.secretUri})' }
-        { name: 'Storage__Provider', value: 'AzureBlob' }
-        { name: 'Storage__AzureBlob__AccountUrl', value: storage.properties.primaryEndpoints.blob }
-        { name: 'Storage__AzureBlob__ContainerName', value: imagesContainer.name }
-        { name: 'Seed__MigrateOnStartup', value: 'true' }
-        { name: 'Seed__DemoData', value: 'true' }
+        { name: 'Jwt__Key', value: jwtKey }
+        { name: 'ReverseProxy__Enabled', value: 'true' } // o App Service informa o IP do visitante no X-Forwarded-For
+        { name: 'Storage__Provider', value: 'Cloudinary' }
+        { name: 'Storage__Cloudinary__CloudName', value: cloudinaryCloudName }
+        { name: 'Storage__Cloudinary__ApiKey', value: cloudinaryApiKey }
+        { name: 'Storage__Cloudinary__ApiSecret', value: cloudinaryApiSecret }
+        { name: 'SitePublishing__DeployHookUrl', value: vercelDeployHookUrl }
+        { name: 'Geocoding__BaseUrl', value: geocodingBaseUrl }
+        { name: 'Seed__MigrateOnStartup', value: 'false' } // as migrations são aplicadas à mão (veja o README)
+        { name: 'Seed__DemoData', value: string(seedDemoData) }
       ], corsSettings, authorSettings)
     }
-  }
-}
-
-// ---------- Permissões da Managed Identity da API ----------
-
-var roles = {
-  keyVaultSecretsUser: '4633458b-17de-408a-b874-0445c86b69e6'
-  storageBlobDataContributor: 'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
-}
-
-resource apiCanReadSecrets 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  scope: keyVault
-  name: guid(keyVault.id, api.id, roles.keyVaultSecretsUser)
-  properties: {
-    principalId: api.identity.principalId
-    principalType: 'ServicePrincipal'
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.keyVaultSecretsUser)
-  }
-}
-
-resource apiCanWriteImages 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
-  scope: storage
-  name: guid(storage.id, api.id, roles.storageBlobDataContributor)
-  properties: {
-    principalId: api.identity.principalId
-    principalType: 'ServicePrincipal'
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', roles.storageBlobDataContributor)
   }
 }
 

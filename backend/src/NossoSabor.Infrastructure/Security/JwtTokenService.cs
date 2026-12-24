@@ -12,6 +12,7 @@ public sealed class JwtOptions
 {
     public const string Section = "Jwt";
     public const int MinKeyLength = 32;
+    public const string SecurityStampClaim = "stamp";
 
     public string Issuer { get; set; } = "NossoSabor";
     public string Audience { get; set; } = "NossoSabor";
@@ -46,6 +47,7 @@ internal sealed class JwtTokenService(IOptions<JwtOptions> options, TimeProvider
                 new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
                 new Claim(JwtRegisteredClaimNames.Email, user.Email.Value),
                 new Claim(JwtRegisteredClaimNames.Name, user.DisplayName),
+                new Claim(JwtOptions.SecurityStampClaim, user.SecurityStamp.ToString()),
                 new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
             ]),
         };

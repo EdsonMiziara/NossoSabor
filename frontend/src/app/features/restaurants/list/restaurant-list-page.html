@@ -75,8 +75,8 @@
         {{ page.total === 1 ? 'restaurante encontrado' : 'restaurantes encontrados' }}
       </p>
       <div class="grid" [class.refreshing]="results.isLoading()">
-        @for (restaurant of page.items; track restaurant.id) {
-          <app-restaurant-card [restaurant]="restaurant" />
+        @for (restaurant of page.items; track restaurant.id; let first = $first) {
+          <app-restaurant-card [restaurant]="restaurant" [priority]="first" />
         }
       </div>
 
@@ -87,7 +87,7 @@
             [disabled]="pagina() <= 1"
             (click)="goToPage(pagina() - 1)"
           >
-            <span class="icon">chevron_left</span> Anterior
+            <span class="icon" aria-hidden="true">chevron_left</span> Anterior
           </button>
           <span>Página {{ pagina() }} de {{ totalPages() }}</span>
           <button
@@ -95,9 +95,20 @@
             [disabled]="pagina() >= totalPages()"
             (click)="goToPage(pagina() + 1)"
           >
-            Próxima <span class="icon">chevron_right</span>
+            Próxima <span class="icon" aria-hidden="true">chevron_right</span>
           </button>
         </nav>
+      }
+
+      @if (hasPlacesOnMap()) {
+        <section class="map" aria-labelledby="map-title">
+          <h2 id="map-title">No mapa</h2>
+          @defer (on viewport) {
+            <app-restaurant-map [search]="busca()" [cuisine]="culinaria()" />
+          } @placeholder {
+            <div class="skeleton map-skeleton"></div>
+          }
+        </section>
       }
     } @else {
       <app-empty-state
