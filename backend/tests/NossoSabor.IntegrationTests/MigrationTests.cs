@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -27,5 +28,17 @@ public sealed class MigrationTests(ApiFactory factory) : IClassFixture<ApiFactor
         Assert.Equal("Antigo", restaurant.Name);
         Assert.Null(restaurant.Coordinates);
         Assert.Equal("Antigo", (await db.Users.SingleAsync()).DisplayName);
+    }
+
+    [Fact]
+    public async Task Inicio_ComMigracaoAutomaticaDesligadaEBancoDesatualizado_ParaComAviso()
+    {
+        await using var api = new ApiFactory();
+        await api.InitializeAsync();
+
+        var exception = Assert.Throws<InvalidOperationException>(() =>
+            api.WithWebHostBuilder(builder => builder.UseSetting("Seed:MigrateOnStartup", "false")).CreateClient());
+
+        Assert.Contains("Aplique as migrations", exception.Message, StringComparison.Ordinal);
     }
 }
