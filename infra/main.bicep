@@ -115,7 +115,7 @@ resource database 'Microsoft.Sql/servers/databases@2023-08-01-preview' = {
   properties: {
     useFreeLimit: true
     freeLimitExhaustionBehavior: 'AutoPause'
-    autoPauseDelay: 15 // minutos sem uso até pausar; menos tempo acordado = cota grátis dura mais
+    autoPauseDelay: 60 // com useFreeLimit + AutoPause, o Azure só aceita o valor padrão (60 min)
     minCapacity: json('0.5')
     maxSizeBytes: 34359738368
     requestedBackupStorageRedundancy: 'Local' // a configuração da oferta gratuita
