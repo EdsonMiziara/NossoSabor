@@ -21,7 +21,7 @@ public sealed class RestaurantService(
         var informedCoordinates = Coordinates.CreateOptional(command.Latitude, command.Longitude);
         var slug = await slugGenerator.GenerateUniqueAsync(command.Name, cancellationToken: cancellationToken);
         var restaurant = Restaurant.Create(ToDetails(command), slug, Now);
-        restaurant.PlaceAt(await locator.LocateAsync(restaurant, informedCoordinates, addressChanged: true, cancellationToken));
+        restaurant.PlaceAt(await locator.LocateAsync(restaurant, informedCoordinates, previous: (null, null), cancellationToken));
 
         restaurants.Add(restaurant);
         await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -43,12 +43,12 @@ public sealed class RestaurantService(
 
         restaurant.UpdateDetails(ToDetails(command), Now);
 
-        var addressChanged = previousAddress != (restaurant.Address, restaurant.City);
-        restaurant.PlaceAt(await locator.LocateAsync(restaurant, informedCoordinates, addressChanged, cancellationToken));
+        restaurant.PlaceAt(await locator.LocateAsync(restaurant, informedCoordinates, previousAddress, cancellationToken));
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
+        // Já está salvo: se o autor fechar a página agora, a foto antiga ainda é apagada e o site, refeito.
         if (previousCover is not null && previousCover != restaurant.CoverImageUrl)
-            await imageStorage.DeleteAsync(previousCover, cancellationToken);
+            await imageStorage.DeleteAsync(previousCover, CancellationToken.None);
         await sitePublisher.RequestRebuildAsync();
 
         return await LoadDetailAsync(restaurant.Id, cancellationToken);
@@ -63,7 +63,7 @@ public sealed class RestaurantService(
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         if (restaurant.CoverImageUrl is not null)
-            await imageStorage.DeleteAsync(restaurant.CoverImageUrl, cancellationToken);
+            await imageStorage.DeleteAsync(restaurant.CoverImageUrl, CancellationToken.None);
         await sitePublisher.RequestRebuildAsync();
 
         return Result.Success();

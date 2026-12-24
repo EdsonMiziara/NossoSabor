@@ -54,6 +54,14 @@
       @for (i of [1, 2, 3]; track i) {
         <div class="skeleton row-skeleton"></div>
       }
+    } @else if (restaurants.error()) {
+      <app-empty-state
+        icon="cloud_off"
+        title="Não conseguimos carregar os restaurantes"
+        description="Tente novamente em instantes."
+      >
+        <button type="button" class="btn btn-soft btn-sm" (click)="reload()">Tentar de novo</button>
+      </app-empty-state>
     } @else if (safeValue(restaurants)?.items?.length) {
       <ul>
         @for (r of safeValue(restaurants)!.items; track r.id) {

@@ -57,6 +57,9 @@
               <option [value]="c"></option>
             }
           </datalist>
+          @if (invalid('cuisine')) {
+            <span class="error">Use até 60 caracteres.</span>
+          }
         </div>
 
         <div class="field">
@@ -80,6 +83,9 @@
         <div class="field">
           <label for="city">Cidade</label>
           <input id="city" class="input" formControlName="city" />
+          @if (invalid('city')) {
+            <span class="error">Use até 80 caracteres.</span>
+          }
         </div>
         <div class="field">
           <label for="visitedOn">Data da visita</label>
@@ -101,6 +107,9 @@
           formControlName="address"
           placeholder="Rua, número, bairro"
         />
+        @if (invalid('address')) {
+          <span class="error">Use até 200 caracteres.</span>
+        }
       </div>
 
       <div class="field">
@@ -114,7 +123,8 @@
         />
         <span class="hint" id="coordinates-hint">
           No Google Maps do computador, clique com o botão direito no lugar e depois nos números
-          para copiar. Sem elas, o restaurante fica fora do mapa.
+          para copiar. Sem elas, o restaurante fica fora do mapa. Se mudar o endereço, confira se
+          ainda estão certas.
         </span>
         @if (invalid('coordinates')) {
           <span class="error">Cole a latitude e a longitude, separadas por vírgula.</span>

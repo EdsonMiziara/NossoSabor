@@ -6,7 +6,8 @@ namespace NossoSabor.Application.Restaurants;
 
 /// <summary>
 /// Sem latitude e longitude, a API busca as coordenadas pelo endereço.
-/// Com elas, valem as informadas, a não ser que o endereço mude e elas sejam as antigas.
+/// Com elas, valem as informadas. Se o endereço mudar e elas forem as antigas, a API busca de novo
+/// e só fica com as antigas quando não acha nada.
 /// </summary>
 public sealed record SaveRestaurantCommand(
     string Name,

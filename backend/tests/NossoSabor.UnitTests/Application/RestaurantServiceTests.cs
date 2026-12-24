@@ -197,4 +197,42 @@ public class RestaurantServiceTests
 
         Assert.Null(updated.Value.Latitude);
     }
+
+    [Theory]
+    [InlineData("Rua B, 2", "Uberaba")]
+    [InlineData("Rua A, 1", "Uberlândia")]
+    public async Task Update_ComEnderecoNovoNaoEncontrado_MantemAsCoordenadas(string address, string city)
+    {
+        var id = await CreateAtCentroAsync();
+        _geocoder.Result = null; // também é o que devolve a busca desligada
+
+        var updated = await _restaurants.UpdateAsync(id, At(address, Centro) with { City = city });
+
+        Assert.Equal((Centro.Latitude, Centro.Longitude), (updated.Value.Latitude, updated.Value.Longitude));
+    }
+
+    [Fact]
+    public async Task Update_MudandoACidadeDeQuemNaoTemEndereco_MantemAsCoordenadas()
+    {
+        var created = await _restaurants.CreateAsync(At(null, Centro));
+
+        var updated = await _restaurants.UpdateAsync(created.Value.Id, At(null, Centro) with { City = "Uberlândia" });
+
+        Assert.Equal(Centro.Latitude, updated.Value.Latitude);
+    }
+
+    [Fact]
+    public async Task ConexaoPerdidaDepoisDeSalvar_ApagaAFotoERefazOSite()
+    {
+        var updatedId = (await _restaurants.CreateAsync(Command(cover: "/uploads/antiga.jpg"))).Value.Id;
+        var deletedId = (await _restaurants.CreateAsync(Command(cover: "/uploads/outra.jpg"))).Value.Id;
+        using var connection = new CancellationTokenSource();
+        _unitOfWork.AfterSave = connection.Cancel;
+
+        await _restaurants.UpdateAsync(updatedId, Command(cover: "/uploads/nova.jpg"), connection.Token);
+        await _restaurants.DeleteAsync(deletedId, connection.Token);
+
+        Assert.Equal(["/uploads/antiga.jpg", "/uploads/outra.jpg"], _storage.Deleted);
+        Assert.Equal(4, _publisher.Requests);
+    }
 }
