@@ -82,9 +82,14 @@ Configuração de desenvolvimento: copie `backend/src/NossoSabor.Api/appsettings
 **Testes**
 
 ```bash
-cd backend  && dotnet test                 # 49 testes de domínio e aplicação
+cd backend  && dotnet test                 # domínio, aplicação, API com banco real e regras de arquitetura
 cd frontend && npm test -- --watch=false   # testes de componentes e serviços
+cd frontend && npm run lint                # ESLint (regras do Angular e de acessibilidade)
+cd frontend && npm run e2e                 # Playwright no navegador (na primeira vez: npx playwright install chromium)
 ```
+
+Os testes de API usam o LocalDB no Windows e um contêiner do SQL Server (Docker) nos outros sistemas.
+Com a API rodando em desenvolvimento, a documentação dos endpoints fica em `http://localhost:5174/scalar`.
 
 **Nova migration** (depois de mudar o domínio):
 

@@ -3,6 +3,7 @@ using NossoSabor.Application;
 using NossoSabor.Infrastructure;
 using NossoSabor.Infrastructure.Persistence.Seeding;
 using NossoSabor.Infrastructure.Storage;
+using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,7 +26,10 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
+{
     app.MapOpenApi();
+    app.MapScalarApiReference(); // documentação navegável em /scalar
+}
 else
     app.UseHsts();
 
