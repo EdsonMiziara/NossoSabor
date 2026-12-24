@@ -5,24 +5,22 @@ on:
     branches: [main]
     paths: ['backend/**', '.github/workflows/api.yml']
   pull_request:
-    paths: ['backend/**']
+    paths: ['backend/**', '.github/workflows/api.yml']
   workflow_dispatch:
 
 permissions:
-  id-token: write # login no Azure via OIDC
   contents: read
-
-defaults:
-  run:
-    working-directory: backend
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '10.0.x'
 
@@ -33,29 +31,47 @@ jobs:
 
       - run: dotnet publish src/NossoSabor.Api -c Release --no-build -o ${{ runner.temp }}/api
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: api
           path: ${{ runner.temp }}/api
+          retention-days: 7
 
   deploy:
-    if: github.event_name != 'pull_request'
+    # Só a main publica, e só depois que o Azure estiver configurado (veja o README).
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AZURE_API_APP_NAME != ''
     needs: build
     runs-on: ubuntu-latest
     environment: production
+    permissions:
+      id-token: write # login no Azure via OIDC
+    concurrency:
+      group: deploy-api
+      cancel-in-progress: false
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: api
           path: api
 
-      - uses: azure/login@v2
+      - uses: azure/login@v3
         with:
           client-id: ${{ secrets.AZURE_CLIENT_ID }}
           tenant-id: ${{ secrets.AZURE_TENANT_ID }}
           subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
 
       - uses: azure/webapps-deploy@v3
+        id: deploy
         with:
           app-name: ${{ vars.AZURE_API_APP_NAME }}
           package: api
+
+      # /api/stats lê o banco: prova que a API subiu e que o acesso ao SQL funciona.
+      # A espera é longa porque, no plano gratuito, a API e o banco podem estar dormindo.
+      - name: Conferir se a API responde
+        env:
+          APP_URL: ${{ steps.deploy.outputs.webapp-url }}
+        run: |
+          curl --fail --silent --show-error --max-time 60 \
+            --retry 10 --retry-delay 15 --retry-all-errors \
+            "${APP_URL%/}/api/stats"

@@ -42,7 +42,7 @@ As duas viram respostas HTTP padronizadas (RFC 9457).
 - Login JWT, com tentativas limitadas a 5 por minuto por IP
 - Não existe cadastro público: os autores são criados pela configuração `Seed:Users`, e a senha nunca é sobrescrita
 - Upload valida o formato pelos *magic bytes* (não confia no Content-Type) e limita o tamanho a 5 MB
-- Em produção não há nenhuma senha no código: SQL e Blob usam Managed Identity, e os segredos ficam no Key Vault
+- Em produção não há nenhuma senha no código: o SQL usa Managed Identity, e os segredos ficam nas configurações do App Service, que o Azure guarda criptografadas
 
 ## Endpoints
 
@@ -104,74 +104,135 @@ dotnet ef migrations add NomeDaMudanca -p src/NossoSabor.Infrastructure -s src/N
 ## Deploy (site na Vercel, API e banco no Azure)
 
 ```
-Navegador ──► Vercel (Angular) ──HTTPS + JWT──► Azure App Service (API .NET)
-                                                   ├── Azure SQL (Managed Identity)
-                                                   ├── Blob Storage (fotos)
-                                                   └── Key Vault (segredos)
+Navegador ──► Vercel (Angular) ──HTTPS + JWT──► Azure App Service (API .NET, fotos em /home/uploads)
+                                                   └── Azure SQL (Managed Identity)
 ```
 
-| Recurso | Plano | Custo aproximado |
-|---|---|---|
-| Vercel (site) | Hobby | grátis |
-| App Service Linux (API) | F1 ou B1 (`apiPlanSku`) | grátis ou ~US$ 13/mês |
-| Azure SQL serverless | oferta gratuita | grátis (pausa sozinho se passar do limite) |
-| Storage (fotos) e Key Vault | Standard | centavos |
+**Tudo aqui é gratuito.** O Bicep bloqueia planos pagos.
 
-> No **F1** a API e o banco "dormem" sem uso: a primeira visita depois de um tempo parado leva de 20 a 60 s.
-> Para mudar para B1: `az appservice plan update -g rg-nossosabor -n plan-nossosabor --sku B1`
-> (e faça o deploy do Bicep com `apiPlanSku = 'B1'` para ligar o Always On).
+| Recurso | Plano | Limite do gratuito |
+|---|---|---|
+| Vercel (site) | Hobby | só para uso não comercial |
+| App Service Linux (API) | F1 | 60 minutos de CPU por dia e 1 GB de disco, somando a API e as fotos |
+| Azure SQL serverless | oferta gratuita | 100 mil vCore-segundos por mês e 32 GB; se passar, o banco pausa até o mês seguinte, sem cobrar |
+| GitHub Actions | repositório público | sem custo |
+
+- O Azure pede um cartão para criar a conta, mesmo sem cobrar por estes recursos.
+- A API e o banco "dormem" sem uso: a primeira visita depois de um tempo parado leva de 20 a 60 s.
+- As fotos ficam no disco do App Service e **não têm backup automático**. Um deploy não apaga as fotos,
+  mas apagar o App Service apaga.
+- Não use a opção "Continue using database for additional charges" no Portal: ela liga a cobrança e não dá para voltar atrás.
+
+A ordem abaixo mantém o site antigo no ar até o novo estar testado. O GitHub Pages serve o site antigo
+a partir da `main`, então **a junção com a `main` é o último passo**.
 
 ### 1. Criar a infraestrutura no Azure (uma vez)
 
-Copie [infra/main.example.bicepparam](infra/main.example.bicepparam) para `infra/main.bicepparam` (que não vai para o GitHub) e preencha: o e-mail e o Object ID do admin do SQL, os autores,
-o plano e o endereço do site na Vercel (`frontendOrigins`). Depois:
+Copie [infra/main.example.bicepparam](infra/main.example.bicepparam) para `infra/main.bicepparam` (que não vai para o GitHub)
+e preencha: o e-mail e o Object ID do admin do SQL, os autores e os endereços do site (`frontendOrigins`). Depois, no PowerShell:
 
 ```powershell
 az login
 az group create -n rg-nossosabor -l brazilsouth
 
 az ad signed-in-user show --query id -o tsv     # → sqlAdminObjectId
-$env:JWT_KEY = [Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Max 256 }))
+$bytes = [byte[]]::new(48); [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$env:JWT_KEY = [Convert]::ToBase64String($bytes)
 $env:AUTHORS_PASSWORD = 'uma-senha-inicial-forte'
 
-az deployment group create -g rg-nossosabor -f infra/main.bicep -p infra/main.bicepparam
+az deployment group what-if -g rg-nossosabor -f infra/main.bicep -p infra/main.bicepparam   # só mostra o que seria criado
+az deployment group create  -g rg-nossosabor -f infra/main.bicep -p infra/main.bicepparam
 ```
 
-Anote as saídas `apiName` e `apiUrl`.
+Anote as saídas `apiName` e `apiUrl`. Rodar de novo com outra `JWT_KEY` só desconecta quem estiver logado.
 
 ### 2. Dar acesso da API ao banco (uma vez)
 
 No Portal do Azure, abra o banco › **Query editor** › entre com a sua conta e rode
 [infra/grant-api-sql-access.sql](infra/grant-api-sql-access.sql), trocando o nome pelo `apiName`.
 
-### 3. Publicar a API pelo GitHub Actions
+### 3. Publicar a API pela primeira vez, do seu computador
 
-1. Crie um App Registration com credencial federada para o repositório
-   ([guia](https://learn.microsoft.com/azure/developer/github/connect-from-azure-openid-connect))
-   e dê a ele o papel **Website Contributor** no App Service.
-2. Em *Settings › Secrets and variables › Actions* do repositório:
+O GitHub Actions só publica a partir da `main`, que ainda é o site antigo. Por isso a primeira vez é manual:
+
+```powershell
+dotnet publish backend/src/NossoSabor.Api -c Release -o "$env:TEMP/nossosabor-api"
+tar -a -c -f "$env:TEMP/nossosabor-api.zip" -C "$env:TEMP/nossosabor-api" .   # o Compress-Archive antigo gera um zip que o Linux não lê
+az webapp deploy -g rg-nossosabor -n <apiName> --src-path "$env:TEMP/nossosabor-api.zip" --type zip
+```
+
+Abra `<apiUrl>/api/stats`. Se aparecer um JSON com números, a API e o banco estão funcionando.
+
+### 4. Publicar o site na Vercel e testar
+
+Também do seu computador, sem depender da `main`:
+
+```powershell
+cd frontend
+npx vercel link                       # cria o projeto (nome sugerido: nossosabor)
+npx vercel env add API_URL production # cole o valor de apiUrl
+npx vercel --prod
+```
+
+Se o endereço `https://<projeto>.vercel.app` não estiver em `frontendOrigins`, inclua e rode o passo 1 de novo.
+Senão o navegador bloqueia as chamadas à API (CORS). Teste o site por esse endereço, inclusive `/entrar`.
+
+### 5. Trocar o domínio
+
+1. Na Vercel, em *Settings › Domains*, adicione `nossosabor.edsonmiziara.com`. Ela mostra um valor de CNAME só deste projeto.
+2. No Cloudflare, em *DNS*, edite o CNAME `nossosabor`: troque `edsonmiziara.github.io` pelo valor da Vercel e deixe como **DNS only**.
+3. Espere a Vercel marcar o domínio como válido e abra o site.
+
+Para desfazer, volte o CNAME para `edsonmiziara.github.io`. Isso funciona enquanto a `main` ainda tiver o site antigo.
+
+### 6. Ligar o deploy automático da API
+
+O GitHub entra no Azure sem senha (OIDC). No PowerShell, com o `apiName` do passo 1:
+
+```powershell
+$api   = '<apiName>'
+$appId = az ad app create --display-name github-nossosabor --query appId -o tsv
+az ad sp create --id $appId
+
+@{
+  name      = 'github-production'
+  issuer    = 'https://token.actions.githubusercontent.com'
+  subject   = 'repo:EdsonMiziara@189645014/NossoSabor@1348944377:environment:production'
+  audiences = @('api://AzureADTokenExchange')
+} | ConvertTo-Json | Set-Content "$env:TEMP/fic.json"
+az ad app federated-credential create --id $appId --parameters "$env:TEMP/fic.json"
+
+$scope = az webapp show -g rg-nossosabor -n $api --query id -o tsv
+az role assignment create --assignee $appId --role 'Website Contributor' --scope $scope
+
+az account show --query '{tenant:tenantId, subscription:id}'
+$appId
+```
+
+O `subject` precisa ser exatamente esse: os números são os IDs do dono e do repositório, que o GitHub inclui
+nos repositórios criados a partir de 15/07/2026.
+
+Em *Settings › Secrets and variables › Actions* do repositório, crie:
 
 | Tipo | Nome | Valor |
 |---|---|---|
-| Secret | `AZURE_CLIENT_ID` / `AZURE_TENANT_ID` / `AZURE_SUBSCRIPTION_ID` | do App Registration |
-| Variable | `AZURE_API_APP_NAME` | `apiName` |
+| Secret | `AZURE_CLIENT_ID` | `$appId` |
+| Secret | `AZURE_TENANT_ID` / `AZURE_SUBSCRIPTION_ID` | saídas do `az account show` |
+| Variable (do repositório) | `AZURE_API_APP_NAME` | `apiName` |
 
-3. Faça push na `main`: o workflow **API** testa e publica.
+Enquanto a variável `AZURE_API_APP_NAME` não existir, o workflow **API** testa e pula o deploy.
 
-### 4. Publicar o site na Vercel
+### 7. Juntar com a `main`
 
-1. Em [vercel.com/new](https://vercel.com/new), importe o repositório do GitHub.
-2. **Root Directory:** `frontend`. O resto já vem do [frontend/vercel.json](frontend/vercel.json).
-3. Em **Environment Variables**, crie `API_URL` com o valor de `apiUrl` (ex.: `https://app-nossosabor-api-xxxx.azurewebsites.net`).
-4. Clique em **Deploy**. A partir daí, cada push na `main` publica o site sozinho.
-
-Se o endereço final da Vercel (ou um domínio próprio) for diferente do que está em `frontendOrigins`,
-ajuste o parâmetro e rode o `az deployment` de novo. Senão o navegador bloqueia as chamadas à API (CORS).
+1. Junte o pull request da `migration`. O workflow **API** testa, publica e confere se a API responde.
+2. Na Vercel, em *Settings › Git*, conecte o repositório e, em *Settings › Build and Deployment*, defina **Root Directory** como `frontend`.
+   A partir daí, cada push na `main` publica o site sozinho.
+3. No GitHub, em *Settings › Pages*, desligue o Pages, que não é mais usado.
 
 > Os *Preview Deployments* da Vercel têm URLs aleatórias e não estão liberados no CORS.
-> Eles abrem, mas sem dados da API. Use a URL de produção para testar.
+> Eles abrem, mas sem dados da API.
 
-### 5. Primeiro acesso
+### 8. Primeiro acesso
 
-Entrem em `https://<seu-site>.vercel.app/entrar` com o e-mail de cada um e a senha inicial,
+Entrem em `https://nossosabor.edsonmiziara.com/entrar` com o e-mail de cada um e a senha inicial,
 e troquem a senha em **Painel › Minha conta**.
