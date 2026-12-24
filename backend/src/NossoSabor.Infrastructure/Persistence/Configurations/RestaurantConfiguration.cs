@@ -27,6 +27,12 @@ internal sealed class RestaurantConfiguration : IEntityTypeConfiguration<Restaur
         builder.Property(r => r.InstagramUrl).HasMaxLength(Restaurant.UrlMaxLength);
         builder.Property(r => r.MapsUrl).HasMaxLength(Restaurant.UrlMaxLength);
 
+        builder.ComplexProperty(r => r.Coordinates, coordinates =>
+        {
+            coordinates.Property(c => c.Latitude).HasColumnName("Latitude").HasPrecision(9, Coordinates.DecimalPlaces);
+            coordinates.Property(c => c.Longitude).HasColumnName("Longitude").HasPrecision(9, Coordinates.DecimalPlaces);
+        });
+
         builder.Ignore(r => r.AverageRating);
 
         builder.HasMany(r => r.Reviews)

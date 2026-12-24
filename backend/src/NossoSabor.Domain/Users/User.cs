@@ -23,6 +23,7 @@ public sealed class User : AggregateRoot<UserId>
         Email = email;
         DisplayName = displayName;
         PasswordHash = passwordHash;
+        SecurityStamp = Guid.NewGuid();
         CreatedAt = createdAt;
     }
 
@@ -30,14 +31,25 @@ public sealed class User : AggregateRoot<UserId>
     public string DisplayName { get; private set; } = null!;
     public string PasswordHash { get; private set; } = null!;
     public string? AvatarUrl { get; private set; }
+
+    /// <summary>Vai dentro de cada token. Quando muda, os tokens já emitidos deixam de valer.</summary>
+    public Guid SecurityStamp { get; private set; }
+
     public DateTime CreatedAt { get; private set; }
 
     public static User Register(Email email, string displayName, string passwordHash, DateTime now) =>
         new(UserId.New(), email, Guard.Required(displayName, DisplayNameMaxLength, "displayName"),
             Guard.Required(passwordHash, int.MaxValue, "passwordHash"), now);
 
-    public void ChangePasswordHash(string passwordHash) =>
+    /// <summary>Troca a senha e encerra as sessões abertas com a antiga.</summary>
+    public void ChangePasswordHash(string passwordHash)
+    {
         PasswordHash = Guard.Required(passwordHash, int.MaxValue, "passwordHash");
+        EndSessions();
+    }
+
+    /// <summary>Encerra as sessões do autor em todos os aparelhos.</summary>
+    public void EndSessions() => SecurityStamp = Guid.NewGuid();
 
     public void UpdateProfile(string displayName, string? avatarUrl)
     {

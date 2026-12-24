@@ -12,7 +12,7 @@ public sealed class SeedOptions
 {
     public const string Section = "Seed";
 
-    /// <summary>Aplica as migrations pendentes ao iniciar a aplicação.</summary>
+    /// <summary>Aplica as migrations pendentes ao iniciar. Desligado em produção, onde são aplicadas à mão (veja o README).</summary>
     public bool MigrateOnStartup { get; set; } = true;
 
     /// <summary>Cria os restaurantes do site antigo quando o banco está vazio.</summary>
@@ -41,12 +41,21 @@ public static class DatabaseInitializer
 
         if (options.MigrateOnStartup)
             await db.Database.MigrateAsync(cancellationToken);
+        else
+            await EnsureNoPendingMigrationsAsync(db, cancellationToken);
 
         var now = provider.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime;
         await SeedUsersAsync(db, provider.GetRequiredService<IPasswordHasher>(), options, now, logger, cancellationToken);
 
         if (options.DemoData)
             await SeedDemoRestaurantsAsync(db, now, logger, cancellationToken);
+    }
+
+    private static async Task EnsureNoPendingMigrationsAsync(AppDbContext db, CancellationToken cancellationToken)
+    {
+        var pending = (await db.Database.GetPendingMigrationsAsync(cancellationToken)).ToList();
+        if (pending.Count > 0)
+            throw new InvalidOperationException($"Aplique as migrations antes de publicar (veja o README): {string.Join(", ", pending)}.");
     }
 
     private static async Task SeedUsersAsync(

@@ -1,8 +1,8 @@
 // =============================================================
 // Nosso Sabor — infraestrutura no Azure
 //
-//   (frontend Angular hospedado na Vercel, fora deste template)
-//   App Service Linux F1 (grátis)  API .NET 10 com Managed Identity; as fotos ficam no disco dela
+//   (site Angular na Vercel e fotos no Cloudinary, fora deste template)
+//   App Service Linux F1 (grátis)  API .NET 10 com Managed Identity
 //   Azure SQL serverless (grátis)  banco, autenticação só via Entra ID
 //
 //   Só entram aqui recursos que são gratuitos para sempre. Por isso não há Key Vault
@@ -48,6 +48,29 @@ param authors array
 @secure()
 @minLength(8)
 param authorsInitialPassword string
+
+@description('Cloud name da conta gratuita do Cloudinary, onde ficam as fotos.')
+@minLength(1)
+param cloudinaryCloudName string
+
+@description('API key do Cloudinary (Settings > API Keys).')
+@minLength(1)
+param cloudinaryApiKey string
+
+@description('API secret do Cloudinary.')
+@secure()
+@minLength(1)
+param cloudinaryApiSecret string
+
+@description('Deploy Hook da Vercel, para refazer o site quando o conteúdo mudar. Vazio desliga o aviso.')
+@secure()
+param vercelDeployHookUrl string = ''
+
+@description('Nominatim, para achar as coordenadas pelo endereço. Vazio desliga. Regras de uso: https://operations.osmfoundation.org/policies/nominatim/')
+param geocodingBaseUrl string = ''
+
+@description('Cria os 3 restaurantes do site antigo se o banco estiver vazio. Use true só no primeiro deploy.')
+param seedDemoData bool = false
 
 var suffix = uniqueString(resourceGroup().id)
 var names = {
@@ -138,10 +161,15 @@ resource api 'Microsoft.Web/sites@2023-12-01' = {
         { name: 'ASPNETCORE_ENVIRONMENT', value: 'Production' }
         { name: 'ConnectionStrings__Default', value: 'Server=tcp:${sqlServer.properties.fullyQualifiedDomainName},1433;Database=${names.database};Authentication=Active Directory Default;Encrypt=True;TrustServerCertificate=False;Connection Timeout=60;' }
         { name: 'Jwt__Key', value: jwtKey }
-        { name: 'Storage__Provider', value: 'Local' }
-        { name: 'Storage__Local__RootPath', value: '/home/uploads' } // fora de /home/site, que cada deploy substitui
-        { name: 'Seed__MigrateOnStartup', value: 'true' }
-        { name: 'Seed__DemoData', value: 'true' }
+        { name: 'ReverseProxy__Enabled', value: 'true' } // o App Service informa o IP do visitante no X-Forwarded-For
+        { name: 'Storage__Provider', value: 'Cloudinary' }
+        { name: 'Storage__Cloudinary__CloudName', value: cloudinaryCloudName }
+        { name: 'Storage__Cloudinary__ApiKey', value: cloudinaryApiKey }
+        { name: 'Storage__Cloudinary__ApiSecret', value: cloudinaryApiSecret }
+        { name: 'SitePublishing__DeployHookUrl', value: vercelDeployHookUrl }
+        { name: 'Geocoding__BaseUrl', value: geocodingBaseUrl }
+        { name: 'Seed__MigrateOnStartup', value: 'false' } // as migrations são aplicadas à mão (veja o README)
+        { name: 'Seed__DemoData', value: string(seedDemoData) }
       ], corsSettings, authorSettings)
     }
   }
