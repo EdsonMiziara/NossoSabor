@@ -2,7 +2,7 @@ using 'main.bicep'
 
 // Copie este arquivo para main.bicepparam (que não vai para o GitHub) e preencha.
 param appName = 'nossosabor'
-param location = 'brazilsouth'
+param location = 'canadaeast'
 
 // Plano gratuito. A API "dorme" sem uso.
 param apiPlanSku = 'F1'
