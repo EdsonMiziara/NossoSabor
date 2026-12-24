@@ -4,12 +4,13 @@ using 'main.bicep'
 param appName = 'nossosabor'
 param location = 'brazilsouth'
 
-// 'F1' = gratuito (a API "dorme" sem uso) · 'B1' = ~US$ 13/mês, sempre ligada
+// Plano gratuito. A API "dorme" sem uso.
 param apiPlanSku = 'F1'
 
 // Endereço(s) do site na Vercel. Inclua o domínio próprio quando tiver.
 param frontendOrigins = [
   'https://seu-site.vercel.app'
+  'https://nossosabor.edsonmiziara.com'
 ]
 
 param sqlAdminLogin = 'seu-email@exemplo.com'
