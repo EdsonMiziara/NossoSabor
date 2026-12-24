@@ -7,7 +7,9 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "build:vercel": "node scripts/set-api-url.mjs && ng build"
+    "build:vercel": "node scripts/set-api-url.mjs && ng build",
+    "lint": "eslint .",
+    "e2e": "playwright test"
   },
   "private": true,
   "packageManager": "npm@11.19.0",
@@ -25,9 +27,16 @@
     "@angular/build": "^22.2.2",
     "@angular/cli": "^22.2.2",
     "@angular/compiler-cli": "^22.2.0",
+    "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
+    "angular-eslint": "^22.9.0",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
     "jsdom": "^30.0.0",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
+    "typescript-eslint": "^8.77.0",
     "vitest": "^5.0.0"
   }
 }
