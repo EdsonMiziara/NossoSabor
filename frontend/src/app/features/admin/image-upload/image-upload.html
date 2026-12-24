@@ -1,0 +1,56 @@
+@if (url() | imageUrl; as src) {
+  <div class="preview">
+    <img [src]="src" alt="Foto de capa" />
+    <div class="actions">
+      <label class="btn btn-sm">
+        <span class="icon" aria-hidden="true">photo_camera</span> Trocar
+        <input
+          type="file"
+          [accept]="accept"
+          (change)="onFileSelected($event)"
+          [disabled]="disabled() || uploading()"
+          hidden
+        />
+      </label>
+      <button
+        type="button"
+        class="btn btn-sm btn-danger"
+        (click)="remove()"
+        [disabled]="disabled()"
+      >
+        <span class="icon" aria-hidden="true">delete</span> Remover
+      </button>
+    </div>
+    @if (uploading()) {
+      <div class="overlay"><span class="spinner"></span></div>
+    }
+  </div>
+} @else {
+  <label
+    class="dropzone"
+    [class.dragging]="dragging()"
+    (dragover)="onDragOver($event)"
+    (dragleave)="dragging.set(false)"
+    (drop)="onDrop($event)"
+  >
+    <input
+      type="file"
+      [accept]="accept"
+      (change)="onFileSelected($event)"
+      [disabled]="disabled() || uploading()"
+      hidden
+    />
+    @if (uploading()) {
+      <span class="spinner"></span>
+      <strong>Enviando imagem…</strong>
+    } @else {
+      <span class="icon" aria-hidden="true">add_photo_alternate</span>
+      <strong>Arraste uma foto ou clique para escolher</strong>
+      <small>JPG, PNG, WEBP ou GIF · ela é reduzida e perde a localização antes do envio</small>
+    }
+  </label>
+}
+
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}

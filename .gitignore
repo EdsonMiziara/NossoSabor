@@ -1,0 +1,17 @@
+# Arquivos locais / do Visual Studio
+.vs/
+*.user
+*.suo
+
+# Build e dependências
+**/bin/
+**/obj/
+**/node_modules/
+frontend/dist/
+
+# Segredos e configuração pessoal (ficam só no seu computador)
+.env
+*.env
+backend/src/NossoSabor.Api/appsettings.Development.json
+infra/main.bicepparam
+DEPLOY.txt

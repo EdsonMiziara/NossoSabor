@@ -1,0 +1,47 @@
+<div class="bar container">
+  <a routerLink="/" class="brand" aria-label="Nosso Sabor — página inicial">
+    <img src="images/logo.webp" alt="" width="44" height="44" />
+    <span>Nosso <em>Sabor</em></span>
+  </a>
+
+  <nav class="nav" [class.open]="menuOpen()" id="main-nav" aria-label="Principal">
+    @for (link of links; track link.path) {
+      <a
+        [routerLink]="link.path"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ exact: link.exact }"
+        >{{ link.label }}</a
+      >
+    }
+
+    <div class="nav-actions">
+      @if (auth.isAuthenticated()) {
+        <a routerLink="/painel" routerLinkActive="active" class="btn btn-soft btn-sm">
+          <span class="icon" aria-hidden="true">dashboard</span> Painel de {{ firstName() }}
+        </a>
+        <button type="button" class="btn btn-ghost btn-sm" (click)="logout()">
+          <span class="icon" aria-hidden="true">logout</span> Sair
+        </button>
+      } @else {
+        <a routerLink="/entrar" class="btn btn-ghost btn-sm">
+          <span class="icon" aria-hidden="true">lock</span> Entrar
+        </a>
+      }
+    </div>
+  </nav>
+
+  <button
+    type="button"
+    class="menu-toggle"
+    [attr.aria-expanded]="menuOpen()"
+    aria-controls="main-nav"
+    [attr.aria-label]="menuOpen() ? 'Fechar menu' : 'Abrir menu'"
+    (click)="menuOpen.set(!menuOpen())"
+  >
+    <span class="icon" aria-hidden="true">{{ menuOpen() ? 'close' : 'menu' }}</span>
+  </button>
+</div>
+
+@if (menuOpen()) {
+  <div class="backdrop" (click)="menuOpen.set(false)" aria-hidden="true"></div>
+}

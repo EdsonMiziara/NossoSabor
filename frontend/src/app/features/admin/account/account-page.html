@@ -1,0 +1,65 @@
+<section class="container admin-page narrow">
+  <header class="admin-header">
+    <div>
+      <a routerLink="/painel" class="back"
+        ><span class="icon" aria-hidden="true">arrow_back</span> Painel</a
+      >
+      <span class="eyebrow">Minha conta</span>
+      <h1>{{ auth.user()?.displayName }}</h1>
+      <p class="muted">{{ auth.user()?.email }}</p>
+    </div>
+  </header>
+
+  <form class="card form-card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h2 class="form-section-title">Trocar senha</h2>
+
+    <div class="field">
+      <label for="currentPassword">Senha atual</label>
+      <input
+        id="currentPassword"
+        type="password"
+        class="input"
+        formControlName="currentPassword"
+        autocomplete="current-password"
+      />
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="newPassword">Nova senha</label>
+        <input
+          id="newPassword"
+          type="password"
+          class="input"
+          formControlName="newPassword"
+          autocomplete="new-password"
+        />
+        <span class="hint">Pelo menos {{ minLength }} caracteres.</span>
+        @if (form.controls.newPassword.touched && form.controls.newPassword.invalid) {
+          <span class="error">A senha precisa ter pelo menos {{ minLength }} caracteres.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="confirmPassword">Confirmar nova senha</label>
+        <input
+          id="confirmPassword"
+          type="password"
+          class="input"
+          formControlName="confirmPassword"
+          autocomplete="new-password"
+        />
+        @if (form.controls.confirmPassword.touched && form.hasError('mismatch')) {
+          <span class="error">As senhas não conferem.</span>
+        }
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn" [disabled]="saving()">
+        <span class="icon" aria-hidden="true">lock_reset</span>
+        {{ saving() ? 'Salvando…' : 'Alterar senha' }}
+      </button>
+    </div>
+  </form>
+</section>

@@ -1,0 +1,173 @@
+<section class="container admin-page narrow">
+  <header class="admin-header">
+    <div>
+      <a routerLink="/painel" class="back"
+        ><span class="icon" aria-hidden="true">arrow_back</span> Painel</a
+      >
+      <span class="eyebrow">{{ isEdit() ? 'Editar' : 'Novo' }} restaurante</span>
+      <h1>{{ isEdit() ? (safeValue(existing)?.name ?? 'Carregando…') : 'Onde vocês foram?' }}</h1>
+    </div>
+  </header>
+
+  @if (existing.error()) {
+    <p class="card load-error">
+      Não foi possível carregar este restaurante. <a routerLink="/painel">Voltar</a>
+    </p>
+  } @else {
+    <form class="card form-card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <h2 class="form-section-title">Foto de capa</h2>
+      <app-image-upload formControlName="coverImageUrl" />
+
+      <h2 class="form-section-title">Sobre o lugar</h2>
+      <div class="field">
+        <label for="name">Nome *</label>
+        <input id="name" class="input" formControlName="name" placeholder="Ex.: Cobbos Café" />
+        @if (invalid('name')) {
+          <span class="error">Informe o nome (até 120 caracteres).</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="summary">Resumo *</label>
+        <textarea
+          id="summary"
+          class="textarea"
+          formControlName="summary"
+          rows="4"
+          placeholder="Como é o lugar? Ambiente, especialidades, o que chama atenção…"
+        ></textarea>
+        <span class="hint">{{ form.controls.summary.value.length }}/1000</span>
+        @if (invalid('summary')) {
+          <span class="error">Escreva um resumo (até 1000 caracteres).</span>
+        }
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="cuisine">Culinária</label>
+          <input
+            id="cuisine"
+            class="input"
+            formControlName="cuisine"
+            list="cuisine-options"
+            placeholder="Ex.: Hamburgueria"
+          />
+          <datalist id="cuisine-options">
+            @for (c of safeValue(cuisines) ?? []; track c) {
+              <option [value]="c"></option>
+            }
+          </datalist>
+          @if (invalid('cuisine')) {
+            <span class="error">Use até 60 caracteres.</span>
+          }
+        </div>
+
+        <div class="field">
+          <span class="label" id="price-label">Faixa de preço</span>
+          <div class="segmented" role="group" aria-labelledby="price-label">
+            @for (level of priceLevels; track level) {
+              <button
+                type="button"
+                [class.active]="form.controls.priceLevel.value === level"
+                [attr.aria-pressed]="form.controls.priceLevel.value === level"
+                (click)="togglePrice(level)"
+              >
+                {{ '$'.repeat(level) }}
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="city">Cidade</label>
+          <input id="city" class="input" formControlName="city" />
+          @if (invalid('city')) {
+            <span class="error">Use até 80 caracteres.</span>
+          }
+        </div>
+        <div class="field">
+          <label for="visitedOn">Data da visita</label>
+          <input
+            id="visitedOn"
+            type="date"
+            class="input"
+            formControlName="visitedOn"
+            [max]="today"
+          />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="address">Endereço</label>
+        <input
+          id="address"
+          class="input"
+          formControlName="address"
+          placeholder="Rua, número, bairro"
+        />
+        @if (invalid('address')) {
+          <span class="error">Use até 200 caracteres.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="coordinates">Coordenadas para o mapa</label>
+        <input
+          id="coordinates"
+          class="input"
+          formControlName="coordinates"
+          placeholder="-19.747200, -47.939200"
+          aria-describedby="coordinates-hint"
+        />
+        <span class="hint" id="coordinates-hint">
+          No Google Maps do computador, clique com o botão direito no lugar e depois nos números
+          para copiar. Sem elas, o restaurante fica fora do mapa. Se mudar o endereço, confira se
+          ainda estão certas.
+        </span>
+        @if (invalid('coordinates')) {
+          <span class="error">Cole a latitude e a longitude, separadas por vírgula.</span>
+        }
+      </div>
+
+      <h2 class="form-section-title">Links</h2>
+      <div class="row">
+        <div class="field">
+          <label for="instagramUrl">Instagram</label>
+          <input
+            id="instagramUrl"
+            type="url"
+            class="input"
+            formControlName="instagramUrl"
+            placeholder="https://instagram.com/…"
+          />
+          @if (invalid('instagramUrl')) {
+            <span class="error">Use um link completo, começando com https://</span>
+          }
+        </div>
+        <div class="field">
+          <label for="mapsUrl">Google Maps</label>
+          <input
+            id="mapsUrl"
+            type="url"
+            class="input"
+            formControlName="mapsUrl"
+            placeholder="https://maps.app.goo.gl/…"
+          />
+          @if (invalid('mapsUrl')) {
+            <span class="error">Use um link completo, começando com https://</span>
+          }
+        </div>
+      </div>
+
+      <div class="form-actions">
+        <a routerLink="/painel" class="btn btn-ghost">Cancelar</a>
+        <button type="submit" class="btn" [disabled]="saving() || existing.isLoading()">
+          <span class="icon" aria-hidden="true">check</span>
+          {{ saving() ? 'Salvando…' : isEdit() ? 'Salvar alterações' : 'Cadastrar' }}
+        </button>
+      </div>
+    </form>
+  }
+</section>

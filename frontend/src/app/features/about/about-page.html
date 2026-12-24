@@ -1,0 +1,74 @@
+<section class="container hero">
+  <div class="photo fade-up">
+    <img ngSrc="images/nos.webp" alt="O casal do Nosso Sabor" width="500" height="750" priority />
+    <span class="sticker"
+      ><span class="icon filled" aria-hidden="true">favorite</span> desde o primeiro prato</span
+    >
+  </div>
+
+  <div class="intro fade-up">
+    <span class="eyebrow">Sobre nós</span>
+    <h1>Dois garfos, um coração e <em>muita fome</em> de boas histórias.</h1>
+    <p class="muted">
+      Bem-vindo ao nosso mapa de sabores de Uberaba! Aqui você conhece quem somos e como avaliamos
+      os lugares que visitamos.
+    </p>
+  </div>
+</section>
+
+<section class="container section chapters">
+  @for (chapter of chapters; track chapter.title; let i = $index) {
+    <article class="chapter">
+      <span class="number">0{{ i + 1 }}</span>
+      <div>
+        <h2>
+          <span class="icon" aria-hidden="true">{{ chapter.icon }}</span> {{ chapter.title }}
+        </h2>
+        <p>{{ chapter.text }}</p>
+      </div>
+    </article>
+  }
+</section>
+
+<section class="method-section section">
+  <div class="container">
+    <header class="section-header">
+      <div>
+        <span class="eyebrow">Como avaliamos</span>
+        <h2>Cada um dá a sua nota</h2>
+        <p class="muted lead">
+          Avaliamos separadamente, de 0,5 a 5 estrelas, e a nota do restaurante é a média das duas.
+          Também pontuamos alguns critérios:
+        </p>
+      </div>
+    </header>
+
+    <div class="method">
+      @for (item of method; track item.label) {
+        <div class="card method-item">
+          <span class="icon" aria-hidden="true">{{ item.icon }}</span>
+          <h3>{{ item.label }}</h3>
+          <p class="muted">{{ item.text }}</p>
+        </div>
+      }
+    </div>
+
+    <h3 class="scale-title" id="notas">O que cada nota significa</h3>
+    <dl class="scale card">
+      @for (level of scale; track level.from) {
+        <div>
+          <dt>
+            <span class="range">{{ level.range }}</span> {{ level.label }}
+          </dt>
+          <dd class="muted">{{ level.text }}</dd>
+        </div>
+      }
+    </dl>
+
+    <div class="cta">
+      <a routerLink="/restaurantes" class="btn"
+        >Ver nossas avaliações <span class="icon" aria-hidden="true">arrow_forward</span></a
+      >
+    </div>
+  </div>
+</section>
