@@ -10,6 +10,7 @@ public sealed class RestaurantService(
     IRestaurantRepository restaurants,
     IRestaurantQueries queries,
     SlugGenerator slugGenerator,
+    RestaurantLocator locator,
     IImageStorage imageStorage,
     ISitePublisher sitePublisher,
     IUnitOfWork unitOfWork,
@@ -17,8 +18,10 @@ public sealed class RestaurantService(
 {
     public async Task<Result<RestaurantDetailDto>> CreateAsync(SaveRestaurantCommand command, CancellationToken cancellationToken = default)
     {
+        var informedCoordinates = Coordinates.CreateOptional(command.Latitude, command.Longitude);
         var slug = await slugGenerator.GenerateUniqueAsync(command.Name, cancellationToken: cancellationToken);
         var restaurant = Restaurant.Create(ToDetails(command), slug, Now);
+        restaurant.PlaceAt(await locator.LocateAsync(restaurant, informedCoordinates, addressChanged: true, cancellationToken));
 
         restaurants.Add(restaurant);
         await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -32,11 +35,16 @@ public sealed class RestaurantService(
         var restaurant = await restaurants.GetByIdAsync(new RestaurantId(id), cancellationToken);
         if (restaurant is null) return RestaurantErrors.NotFound;
 
+        var informedCoordinates = Coordinates.CreateOptional(command.Latitude, command.Longitude);
         var previousCover = restaurant.CoverImageUrl;
+        var previousAddress = (restaurant.Address, restaurant.City);
         if (restaurant.Name != command.Name.Trim())
             restaurant.ChangeSlug(await slugGenerator.GenerateUniqueAsync(command.Name, restaurant.Id, cancellationToken));
 
         restaurant.UpdateDetails(ToDetails(command), Now);
+
+        var addressChanged = previousAddress != (restaurant.Address, restaurant.City);
+        restaurant.PlaceAt(await locator.LocateAsync(restaurant, informedCoordinates, addressChanged, cancellationToken));
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         if (previousCover is not null && previousCover != restaurant.CoverImageUrl)

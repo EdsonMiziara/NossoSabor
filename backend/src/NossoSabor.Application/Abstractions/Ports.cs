@@ -1,4 +1,5 @@
 using NossoSabor.Application.Common;
+using NossoSabor.Domain.Restaurants;
 using NossoSabor.Domain.Users;
 
 namespace NossoSabor.Application.Abstractions;
@@ -30,6 +31,12 @@ public interface IImageStorage
     /// <summary>Remove a imagem se ela pertencer a este storage; URLs externas são ignoradas.
     /// Uma falha do serviço de fotos vai para o log, sem desfazer o que já foi salvo.</summary>
     Task DeleteAsync(string url, CancellationToken cancellationToken = default);
+}
+
+public interface IGeocoder
+{
+    /// <summary>Busca as coordenadas de um endereço; null se não encontrar ou se o serviço falhar.</summary>
+    Task<Coordinates?> FindAsync(string address, string? city, CancellationToken cancellationToken = default);
 }
 
 public interface ISitePublisher

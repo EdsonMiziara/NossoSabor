@@ -4,6 +4,10 @@ namespace NossoSabor.Application.Restaurants;
 
 // ---------- Comandos (escrita) ----------
 
+/// <summary>
+/// Sem latitude e longitude, a API busca as coordenadas pelo endereço.
+/// Com elas, valem as informadas, a não ser que o endereço mude e elas sejam as antigas.
+/// </summary>
 public sealed record SaveRestaurantCommand(
     string Name,
     string Summary,
@@ -14,7 +18,9 @@ public sealed record SaveRestaurantCommand(
     string? CoverImageUrl,
     string? InstagramUrl,
     string? MapsUrl,
-    DateOnly? VisitedOn);
+    DateOnly? VisitedOn,
+    decimal? Latitude = null,
+    decimal? Longitude = null);
 
 public sealed record SaveReviewCommand(
     decimal Rating,
@@ -61,7 +67,9 @@ public sealed record RestaurantSummaryDto(
     string? CoverImageUrl,
     DateOnly? VisitedOn,
     decimal? AverageRating,
-    int ReviewCount);
+    int ReviewCount,
+    decimal? Latitude,
+    decimal? Longitude);
 
 public sealed record RestaurantDetailDto(
     Guid Id,
@@ -76,6 +84,8 @@ public sealed record RestaurantDetailDto(
     string? InstagramUrl,
     string? MapsUrl,
     DateOnly? VisitedOn,
+    decimal? Latitude,
+    decimal? Longitude,
     decimal? AverageRating,
     IReadOnlyList<ReviewDto> Reviews,
     DateTime CreatedAt,
