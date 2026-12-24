@@ -18,7 +18,8 @@ jobs:
     env:
       JWT_KEY: valor-de-exemplo-so-para-validar-o-arquivo
       AUTHORS_PASSWORD: valor-de-exemplo
+      CLOUDINARY_API_SECRET: valor-de-exemplo
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: az bicep build --file infra/main.bicep --stdout > /dev/null
       - run: az bicep build-params --file infra/main.example.bicepparam --stdout > /dev/null

@@ -6,7 +6,7 @@ só os autores (o casal) entram no painel para cadastrar lugares e dar notas.
 ```
 frontend/   Angular 22 (standalone, signals, zoneless): o site, hospedado na Vercel
 backend/    API .NET 10 em Clean Architecture + DDD
-infra/      Bicep para criar a API, o banco e as fotos no Azure
+infra/      Bicep para criar a API e o banco no Azure
 .github/    CI/CD (testes + deploy)
 ```
 
@@ -18,7 +18,7 @@ infra/      Bicep para criar a API, o banco e as fotos no Azure
 
 ```
 NossoSabor.Api              → Controllers finos, JWT, rate limit, ProblemDetails
-   └─ NossoSabor.Infrastructure → EF Core (SQL Server), repositórios, JWT, hash de senha, Blob/disco
+   └─ NossoSabor.Infrastructure → EF Core (SQL Server), repositórios, JWT, hash de senha, Cloudinary, Nominatim, Vercel
         └─ NossoSabor.Application → Casos de uso, portas (interfaces), Result pattern, DTOs
              └─ NossoSabor.Domain   → Agregados, value objects e regras de negócio (sem dependências)
 ```
@@ -39,9 +39,9 @@ Também tem: CQRS leve (escrita pelos agregados, leitura por projeções em `IRe
 As duas viram respostas HTTP padronizadas (RFC 9457).
 
 **Segurança**
-- Login JWT, com tentativas limitadas a 5 por minuto por IP
+- Login JWT, com tentativas limitadas a 5 por minuto por IP. Sair ou trocar a senha encerra as sessões abertas em todos os aparelhos
 - Não existe cadastro público: os autores são criados pela configuração `Seed:Users`, e a senha nunca é sobrescrita
-- Upload valida o formato pelos *magic bytes* (não confia no Content-Type) e limita o tamanho a 5 MB
+- Upload valida o formato pelos *magic bytes* (não confia no Content-Type) e limita o tamanho a 5 MB. O Cloudinary remove o GPS antes de guardar a foto
 - Em produção não há nenhuma senha no código: o SQL usa Managed Identity, e os segredos ficam nas configurações do App Service, que o Azure guarda criptografadas
 
 ## Endpoints
@@ -50,7 +50,8 @@ As duas viram respostas HTTP padronizadas (RFC 9457).
 |---|---|---|
 | `POST` | `/api/auth/login` | – |
 | `GET` | `/api/auth/me` | ✅ |
-| `POST` | `/api/auth/change-password` | ✅ |
+| `POST` | `/api/auth/logout` | ✅ |
+| `POST` | `/api/auth/change-password` (devolve um token novo) | ✅ |
 | `GET` | `/api/restaurants?search=&cuisine=&city=&sort=recent\|rating\|name&page=&pageSize=` | – |
 | `GET` | `/api/restaurants/{slug}` | – |
 | `GET` | `/api/restaurants/cuisines` | – |
@@ -79,6 +80,15 @@ npm start
 Configuração de desenvolvimento: copie `backend/src/NossoSabor.Api/appsettings.Development.example.json` para
 `appsettings.Development.json` (que não vai para o GitHub) e preencha a chave JWT, os e-mails e a senha de teste.
 
+Sem mais nada, as fotos vão para `wwwroot/uploads`, e o aviso à Vercel e a busca de coordenadas ficam desligados.
+Para testar com os serviços de verdade, preencha as chaves no mesmo arquivo:
+
+| Seção | Para quê |
+|---|---|
+| `Storage` | `Provider: "Cloudinary"` e `Cloudinary: { CloudName, ApiKey, ApiSecret }` guardam as fotos no Cloudinary |
+| `SitePublishing` | `DeployHookUrl` pede para a Vercel refazer o site a cada gravação. O endereço é segredo |
+| `Geocoding` | `BaseUrl: "https://nominatim.openstreetmap.org"` busca as coordenadas pelo endereço. Leia antes as [regras de uso](https://operations.osmfoundation.org/policies/nominatim/): no máximo 1 consulta por segundo (a API já respeita), créditos ao OpenStreetMap no mapa e sem consultas em massa |
+
 **Testes**
 
 ```bash
@@ -104,7 +114,7 @@ dotnet ef migrations add NomeDaMudanca -p src/NossoSabor.Infrastructure -s src/N
 ## Deploy (site na Vercel, API e banco no Azure)
 
 ```
-Navegador ──► Vercel (Angular) ──HTTPS + JWT──► Azure App Service (API .NET, fotos em /home/uploads)
+Navegador ──► Vercel (Angular) ──HTTPS + JWT──► Azure App Service (API .NET) ──► Cloudinary (fotos)
                                                    └── Azure SQL (Managed Identity)
 ```
 
@@ -113,14 +123,14 @@ Navegador ──► Vercel (Angular) ──HTTPS + JWT──► Azure App Servic
 | Recurso | Plano | Limite do gratuito |
 |---|---|---|
 | Vercel (site) | Hobby | só para uso não comercial |
-| App Service Linux (API) | F1 | 60 minutos de CPU por dia e 1 GB de disco, somando a API e as fotos |
+| App Service Linux (API) | F1 | 60 minutos de CPU e 165 MB de saída por dia |
+| Cloudinary (fotos) | Free | 25 créditos por mês, sem cartão |
 | Azure SQL serverless | oferta gratuita | 100 mil vCore-segundos por mês e 32 GB; se passar, o banco pausa até o mês seguinte, sem cobrar |
 | GitHub Actions | repositório público | sem custo |
 
 - O Azure pede um cartão para criar a conta, mesmo sem cobrar por estes recursos.
 - A API e o banco "dormem" sem uso: a primeira visita depois de um tempo parado leva de 20 a 60 s.
-- As fotos ficam no disco do App Service e **não têm backup automático**. Um deploy não apaga as fotos,
-  mas apagar o App Service apaga.
+- Se o Cloudinary passar do limite, ele avisa antes de desativar a conta. Não há cobrança, porque não existe cartão.
 - Não use a opção "Continue using database for additional charges" no Portal: ela liga a cobrança e não dá para voltar atrás.
 
 A ordem abaixo mantém o site antigo no ar até o novo estar testado. O GitHub Pages serve o site antigo
@@ -129,7 +139,8 @@ a partir da `main`, então **a junção com a `main` é o último passo**.
 ### 1. Criar a infraestrutura no Azure (uma vez)
 
 Copie [infra/main.example.bicepparam](infra/main.example.bicepparam) para `infra/main.bicepparam` (que não vai para o GitHub)
-e preencha: o e-mail e o Object ID do admin do SQL, os autores e os endereços do site (`frontendOrigins`). Depois, no PowerShell:
+e preencha: o e-mail e o Object ID do admin do SQL, os autores, os endereços do site (`frontendOrigins`) e as chaves
+da conta gratuita do [Cloudinary](https://cloudinary.com/pricing). Depois, no PowerShell:
 
 ```powershell
 az login
@@ -139,17 +150,32 @@ az ad signed-in-user show --query id -o tsv     # → sqlAdminObjectId
 $bytes = [byte[]]::new(48); [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
 $env:JWT_KEY = [Convert]::ToBase64String($bytes)
 $env:AUTHORS_PASSWORD = 'uma-senha-inicial-forte'
+$env:CLOUDINARY_API_SECRET = 'api-secret-do-cloudinary'
 
 az deployment group what-if -g rg-nossosabor -f infra/main.bicep -p infra/main.bicepparam   # só mostra o que seria criado
 az deployment group create  -g rg-nossosabor -f infra/main.bicep -p infra/main.bicepparam
 ```
 
-Anote as saídas `apiName` e `apiUrl`. Rodar de novo com outra `JWT_KEY` só desconecta quem estiver logado.
+Para começar com os 3 restaurantes do site antigo, acrescente `-p seedDemoData=true` no primeiro `create`.
 
-### 2. Dar acesso da API ao banco (uma vez)
+Anote as saídas `apiName`, `apiUrl`, `sqlServerName` e `databaseName`. Rodar de novo com outra `JWT_KEY` só desconecta quem estiver logado.
+
+### 2. Preparar o banco
 
 No Portal do Azure, abra o banco › **Query editor** › entre com a sua conta e rode
-[infra/grant-api-sql-access.sql](infra/grant-api-sql-access.sql), trocando o nome pelo `apiName`.
+[infra/grant-api-sql-access.sql](infra/grant-api-sql-access.sql), trocando o nome pelo `apiName` (uma vez só).
+O Portal pede para liberar o seu IP; isso também vale para o próximo comando, que cria as tabelas:
+
+```powershell
+cd backend
+dotnet tool restore
+$banco = 'Server=tcp:<sqlServerName>.database.windows.net,1433;Database=<databaseName>;Authentication=Active Directory Default;Encrypt=True;Connection Timeout=60'
+dotnet ef database update -p src/NossoSabor.Infrastructure -s src/NossoSabor.Api --connection $banco
+cd ..
+```
+
+**Repita o `dotnet ef database update` sempre que houver uma migration nova, antes de publicar a API.**
+A API não muda a estrutura do banco sozinha e se recusa a iniciar se faltar alguma migration.
 
 ### 3. Publicar a API pela primeira vez, do seu computador
 
@@ -227,7 +253,9 @@ Enquanto a variável `AZURE_API_APP_NAME` não existir, o workflow **API** testa
 1. Junte o pull request da `migration`. O workflow **API** testa, publica e confere se a API responde.
 2. Na Vercel, em *Settings › Git*, conecte o repositório e, em *Settings › Build and Deployment*, defina **Root Directory** como `frontend`.
    A partir daí, cada push na `main` publica o site sozinho.
-3. No GitHub, em *Settings › Pages*, desligue o Pages, que não é mais usado.
+3. Ainda na Vercel, em *Settings › Git › Deploy Hooks*, crie um para a `main`. Guarde o endereço em `$env:VERCEL_DEPLOY_HOOK`
+   (é segredo) e rode o passo 1 de novo, com os outros segredos também preenchidos. Assim o site é refeito a cada gravação no painel.
+4. No GitHub, em *Settings › Pages*, desligue o Pages, que não é mais usado.
 
 > Os *Preview Deployments* da Vercel têm URLs aleatórias e não estão liberados no CORS.
 > Eles abrem, mas sem dados da API.
