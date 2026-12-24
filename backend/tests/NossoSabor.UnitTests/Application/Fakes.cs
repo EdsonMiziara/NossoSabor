@@ -106,6 +106,17 @@ internal sealed class FakeImageStorage : IImageStorage
     }
 }
 
+internal sealed class FakeSitePublisher : ISitePublisher
+{
+    public int Requests { get; private set; }
+
+    public Task RequestRebuildAsync()
+    {
+        Requests++;
+        return Task.CompletedTask;
+    }
+}
+
 internal sealed class FixedClock(DateTimeOffset now) : TimeProvider
 {
     public override DateTimeOffset GetUtcNow() => now;

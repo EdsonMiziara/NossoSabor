@@ -11,6 +11,7 @@ public sealed class RestaurantService(
     IRestaurantQueries queries,
     SlugGenerator slugGenerator,
     IImageStorage imageStorage,
+    ISitePublisher sitePublisher,
     IUnitOfWork unitOfWork,
     TimeProvider clock)
 {
@@ -21,6 +22,7 @@ public sealed class RestaurantService(
 
         restaurants.Add(restaurant);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await sitePublisher.RequestRebuildAsync();
 
         return await LoadDetailAsync(restaurant.Id, cancellationToken);
     }
@@ -39,6 +41,7 @@ public sealed class RestaurantService(
 
         if (previousCover is not null && previousCover != restaurant.CoverImageUrl)
             await imageStorage.DeleteAsync(previousCover, cancellationToken);
+        await sitePublisher.RequestRebuildAsync();
 
         return await LoadDetailAsync(restaurant.Id, cancellationToken);
     }
@@ -53,6 +56,7 @@ public sealed class RestaurantService(
 
         if (restaurant.CoverImageUrl is not null)
             await imageStorage.DeleteAsync(restaurant.CoverImageUrl, cancellationToken);
+        await sitePublisher.RequestRebuildAsync();
 
         return Result.Success();
     }
