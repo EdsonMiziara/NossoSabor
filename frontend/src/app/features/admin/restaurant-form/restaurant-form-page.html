@@ -1,7 +1,9 @@
 <section class="container admin-page narrow">
   <header class="admin-header">
     <div>
-      <a routerLink="/painel" class="back"><span class="icon">arrow_back</span> Painel</a>
+      <a routerLink="/painel" class="back"
+        ><span class="icon" aria-hidden="true">arrow_back</span> Painel</a
+      >
       <span class="eyebrow">{{ isEdit() ? 'Editar' : 'Novo' }} restaurante</span>
       <h1>{{ isEdit() ? (safeValue(existing)?.name ?? 'Carregando…') : 'Onde vocês foram?' }}</h1>
     </div>
@@ -55,6 +57,9 @@
               <option [value]="c"></option>
             }
           </datalist>
+          @if (invalid('cuisine')) {
+            <span class="error">Use até 60 caracteres.</span>
+          }
         </div>
 
         <div class="field">
@@ -78,6 +83,9 @@
         <div class="field">
           <label for="city">Cidade</label>
           <input id="city" class="input" formControlName="city" />
+          @if (invalid('city')) {
+            <span class="error">Use até 80 caracteres.</span>
+          }
         </div>
         <div class="field">
           <label for="visitedOn">Data da visita</label>
@@ -99,6 +107,28 @@
           formControlName="address"
           placeholder="Rua, número, bairro"
         />
+        @if (invalid('address')) {
+          <span class="error">Use até 200 caracteres.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="coordinates">Coordenadas para o mapa</label>
+        <input
+          id="coordinates"
+          class="input"
+          formControlName="coordinates"
+          placeholder="-19.747200, -47.939200"
+          aria-describedby="coordinates-hint"
+        />
+        <span class="hint" id="coordinates-hint">
+          No Google Maps do computador, clique com o botão direito no lugar e depois nos números
+          para copiar. Sem elas, o restaurante fica fora do mapa. Se mudar o endereço, confira se
+          ainda estão certas.
+        </span>
+        @if (invalid('coordinates')) {
+          <span class="error">Cole a latitude e a longitude, separadas por vírgula.</span>
+        }
       </div>
 
       <h2 class="form-section-title">Links</h2>
@@ -134,7 +164,7 @@
       <div class="form-actions">
         <a routerLink="/painel" class="btn btn-ghost">Cancelar</a>
         <button type="submit" class="btn" [disabled]="saving() || existing.isLoading()">
-          <span class="icon">check</span>
+          <span class="icon" aria-hidden="true">check</span>
           {{ saving() ? 'Salvando…' : isEdit() ? 'Salvar alterações' : 'Cadastrar' }}
         </button>
       </div>

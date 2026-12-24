@@ -1,7 +1,7 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { Observable, tap } from 'rxjs';
+import { catchError, map, Observable, of, tap } from 'rxjs';
 import { API_URL } from '../api/api-url';
 import { AuthResult, User } from '../models';
 
@@ -13,7 +13,7 @@ interface Session {
   user: User;
 }
 
-/** Estado da sessão (signals) + operações de login/logout. */
+/** Estado da sessão (signals) e as operações de entrar, sair e trocar a senha. */
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
   private readonly http = inject(HttpClient);
@@ -32,17 +32,32 @@ export class AuthStore {
       .pipe(tap((result) => this.setSession(result)));
   }
 
-  changePassword(currentPassword: string, newPassword: string): Observable<void> {
-    return this.http.post<void>(`${this.apiUrl}/api/auth/change-password`, {
-      currentPassword,
-      newPassword,
-    });
+  changePassword(currentPassword: string, newPassword: string): Observable<AuthResult> {
+    return this.http
+      .post<AuthResult>(`${this.apiUrl}/api/auth/change-password`, { currentPassword, newPassword })
+      .pipe(tap((result) => this.setSession(result)));
   }
 
-  logout(redirectTo: string | null = '/'): void {
+  /**
+   * Sai deste aparelho na hora e pede à API para encerrar as sessões em todos os outros.
+   * Emite false se a API não confirmou.
+   */
+  logout(): Observable<boolean> {
+    const headers = { Authorization: `Bearer ${this.token()}` };
+    this.clearSession();
+    void this.router.navigateByUrl('/');
+
+    return this.http.post<void>(`${this.apiUrl}/api/auth/logout`, null, { headers }).pipe(
+      map(() => true),
+      // 401: a sessão já estava encerrada.
+      catchError((error: HttpErrorResponse) => of(error.status === HttpStatusCode.Unauthorized)),
+    );
+  }
+
+  /** Esquece a sessão só neste aparelho. */
+  clearSession(): void {
     this.session.set(null);
     safeStorage(() => localStorage.removeItem(STORAGE_KEY));
-    if (redirectTo !== null) void this.router.navigateByUrl(redirectTo);
   }
 
   private setSession({ token, expiresAt, user }: AuthResult): void {

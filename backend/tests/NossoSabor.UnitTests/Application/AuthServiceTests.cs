@@ -43,14 +43,30 @@ public class AuthServiceTests
     }
 
     [Fact]
-    public async Task ChangePassword_ComSenhaAtualCorreta_TrocaHashESalva()
+    public async Task ChangePassword_ComSenhaAtualCorreta_TrocaHashEEncerraAsOutrasSessoes()
     {
         _currentUser.Id = _edson.Id;
+        var oldStamp = _edson.SecurityStamp;
 
         var result = await _sut.ChangePasswordAsync(new ChangePasswordCommand(Password, "NovaSenha456"));
 
         Assert.True(result.IsSuccess);
         Assert.True(_hasher.Verify(_edson.PasswordHash, "NovaSenha456"));
+        Assert.False(await _sut.IsSessionActiveAsync(_edson.Id, oldStamp));
+        Assert.True(await _sut.IsSessionActiveAsync(_edson.Id, _edson.SecurityStamp));
+        Assert.Equal(1, _unitOfWork.Saves);
+    }
+
+    [Fact]
+    public async Task Logout_EncerraAsSessoesESalva()
+    {
+        _currentUser.Id = _edson.Id;
+        var oldStamp = _edson.SecurityStamp;
+
+        var result = await _sut.LogoutAsync();
+
+        Assert.True(result.IsSuccess);
+        Assert.False(await _sut.IsSessionActiveAsync(_edson.Id, oldStamp));
         Assert.Equal(1, _unitOfWork.Saves);
     }
 

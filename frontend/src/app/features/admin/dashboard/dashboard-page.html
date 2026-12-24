@@ -6,10 +6,10 @@
     </div>
     <div class="header-actions">
       <a routerLink="conta" class="btn btn-ghost btn-sm"
-        ><span class="icon">manage_accounts</span> Minha conta</a
+        ><span class="icon" aria-hidden="true">manage_accounts</span> Minha conta</a
       >
       <a routerLink="restaurantes/novo" class="btn"
-        ><span class="icon">add</span> Novo restaurante</a
+        ><span class="icon" aria-hidden="true">add</span> Novo restaurante</a
       >
     </div>
   </header>
@@ -17,28 +17,28 @@
   @if (safeValue(stats); as s) {
     <div class="kpis">
       <div class="card kpi">
-        <span class="icon">storefront</span>
+        <span class="icon" aria-hidden="true">storefront</span>
         <div>
           <strong>{{ s.restaurantCount }}</strong
           ><small>restaurantes</small>
         </div>
       </div>
       <div class="card kpi">
-        <span class="icon">rate_review</span>
+        <span class="icon" aria-hidden="true">rate_review</span>
         <div>
           <strong>{{ s.reviewCount }}</strong
           ><small>avaliações</small>
         </div>
       </div>
       <div class="card kpi">
-        <span class="icon">pending_actions</span>
+        <span class="icon" aria-hidden="true">pending_actions</span>
         <div>
           <strong>{{ s.restaurantCount - s.reviewedCount }}</strong
           ><small>sem avaliação</small>
         </div>
       </div>
       <div class="card kpi">
-        <span class="icon filled star">star</span>
+        <span class="icon filled star" aria-hidden="true">star</span>
         <div>
           <strong>{{ s.averageRating | rating }}</strong
           ><small>média geral</small>
@@ -54,14 +54,22 @@
       @for (i of [1, 2, 3]; track i) {
         <div class="skeleton row-skeleton"></div>
       }
+    } @else if (restaurants.error()) {
+      <app-empty-state
+        icon="cloud_off"
+        title="Não conseguimos carregar os restaurantes"
+        description="Tente novamente em instantes."
+      >
+        <button type="button" class="btn btn-soft btn-sm" (click)="reload()">Tentar de novo</button>
+      </app-empty-state>
     } @else if (safeValue(restaurants)?.items?.length) {
       <ul>
         @for (r of safeValue(restaurants)!.items; track r.id) {
           <li class="item" [class.deleting]="deletingId() === r.id">
             @if (r.coverImageUrl | imageUrl; as src) {
-              <img [src]="src" [alt]="r.name" loading="lazy" />
+              <img [ngSrc]="src" [alt]="r.name" width="64" height="64" />
             } @else {
-              <span class="thumb-placeholder icon">restaurant</span>
+              <span class="thumb-placeholder icon" aria-hidden="true">restaurant</span>
             }
 
             <div class="info">
@@ -81,14 +89,14 @@
 
             <div class="actions">
               <a class="btn btn-soft btn-sm" [routerLink]="['restaurantes', r.slug, 'avaliar']">
-                <span class="icon">star</span> Avaliar
+                <span class="icon" aria-hidden="true">star</span> Avaliar
               </a>
               <a
                 class="btn btn-ghost btn-sm btn-icon"
                 [routerLink]="['restaurantes', r.slug, 'editar']"
                 aria-label="Editar {{ r.name }}"
               >
-                <span class="icon">edit</span>
+                <span class="icon" aria-hidden="true">edit</span>
               </a>
               <button
                 type="button"
@@ -97,7 +105,7 @@
                 [disabled]="deletingId() === r.id"
                 [attr.aria-label]="'Excluir ' + r.name"
               >
-                <span class="icon">delete</span>
+                <span class="icon" aria-hidden="true">delete</span>
               </button>
             </div>
           </li>

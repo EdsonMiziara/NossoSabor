@@ -5,4 +5,4 @@
 CREATE USER [app-nossosabor-api-xxxxxxxx] FROM EXTERNAL PROVIDER;
 ALTER ROLE db_datareader ADD MEMBER [app-nossosabor-api-xxxxxxxx];
 ALTER ROLE db_datawriter ADD MEMBER [app-nossosabor-api-xxxxxxxx];
-ALTER ROLE db_ddladmin  ADD MEMBER [app-nossosabor-api-xxxxxxxx]; -- necessário para aplicar as migrations
+-- Sem db_ddladmin de propósito: a API não muda a estrutura do banco. Quem aplica as migrations é o administrador (veja o README).

@@ -20,8 +20,11 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
 
   return next(authorized).pipe(
     catchError((error: unknown) => {
-      if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.Unauthorized) {
-        auth.logout(null);
+      const unauthorized =
+        error instanceof HttpErrorResponse && error.status === HttpStatusCode.Unauthorized;
+      // Uma resposta atrasada, de um token já trocado, não pode derrubar a sessão atual.
+      if (unauthorized && auth.token() === token) {
+        auth.clearSession();
         void router.navigate(['/entrar'], { queryParams: { returnUrl: router.url, expired: 1 } });
       }
       return throwError(() => error);

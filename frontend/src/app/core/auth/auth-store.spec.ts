@@ -45,13 +45,38 @@ describe('AuthStore', () => {
     expect(localStorage.getItem('nosso-sabor.session')).toContain('jwt');
   });
 
-  it('limpa a sessão no logout', () => {
+  it('sai deste aparelho e encerra as sessões na API', () => {
     store.login('edson@nossosabor.dev', 'senha').subscribe();
     http.expectOne('http://api/api/auth/login').flush(result);
 
-    store.logout(null);
+    let confirmed: boolean | undefined;
+    store.logout().subscribe((value) => (confirmed = value));
 
     expect(store.isAuthenticated()).toBe(false);
     expect(localStorage.getItem('nosso-sabor.session')).toBeNull();
+
+    const request = http.expectOne('http://api/api/auth/logout');
+    expect(request.request.headers.get('Authorization')).toBe('Bearer jwt');
+    request.flush(null, { status: 204, statusText: 'No Content' });
+    expect(confirmed).toBe(true);
+  });
+
+  it('avisa quando a API não confirma o fim das outras sessões', () => {
+    let confirmed: boolean | undefined;
+    store.logout().subscribe((value) => (confirmed = value));
+    http.expectOne('http://api/api/auth/logout').error(new ProgressEvent('error'));
+
+    expect(confirmed).toBe(false);
+  });
+
+  it('guarda o token novo ao trocar a senha', () => {
+    store.login('edson@nossosabor.dev', 'senha').subscribe();
+    http.expectOne('http://api/api/auth/login').flush(result);
+
+    store.changePassword('senha', 'senha-nova').subscribe();
+    http.expectOne('http://api/api/auth/change-password').flush({ ...result, token: 'jwt-novo' });
+
+    expect(store.token()).toBe('jwt-novo');
+    expect(localStorage.getItem('nosso-sabor.session')).toContain('jwt-novo');
   });
 });

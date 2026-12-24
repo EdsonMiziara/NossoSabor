@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { Observable } from 'rxjs';
+import { EMPTY, expand, Observable, reduce } from 'rxjs';
 import {
   PagedResult,
   RestaurantDetail,
@@ -11,6 +11,9 @@ import {
   Stats,
 } from '../models';
 import { API_URL } from './api-url';
+
+/** Máximo que a API devolve por página. */
+const MAX_PAGE_SIZE = 50;
 
 /** Monta HttpParams ignorando valores vazios. */
 export function toParams(query: object): HttpParams {
@@ -40,6 +43,18 @@ export class RestaurantsApi {
     return this.http.get<PagedResult<RestaurantSummary>>(this.urls.list, {
       params: toParams(query),
     });
+  }
+
+  /** Percorre todas as páginas da lista. */
+  listAll(
+    query: Omit<RestaurantListQuery, 'page' | 'pageSize'> = {},
+  ): Observable<RestaurantSummary[]> {
+    const fetchPage = (page: number) => this.list({ ...query, page, pageSize: MAX_PAGE_SIZE });
+
+    return fetchPage(1).pipe(
+      expand(({ page, total }) => (page * MAX_PAGE_SIZE < total ? fetchPage(page + 1) : EMPTY)),
+      reduce((all, { items }) => [...all, ...items], [] as RestaurantSummary[]),
+    );
   }
 
   getBySlug(slug: string): Observable<RestaurantDetail> {

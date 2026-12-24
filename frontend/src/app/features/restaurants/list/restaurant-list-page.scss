@@ -111,6 +111,20 @@
   border-radius: var(--radius);
 }
 
+.map {
+  margin-top: 64px;
+
+  h2 {
+    margin-bottom: 16px;
+    font-size: clamp(1.8rem, 3.5vw, 2.4rem);
+  }
+}
+
+.map-skeleton {
+  height: 420px;
+  border-radius: var(--radius);
+}
+
 .pagination {
   display: flex;
   align-items: center;

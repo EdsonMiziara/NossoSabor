@@ -11,6 +11,7 @@ public sealed class ReviewService(
     IRestaurantRepository restaurants,
     IRestaurantQueries queries,
     ICurrentUser currentUser,
+    ISitePublisher sitePublisher,
     IUnitOfWork unitOfWork,
     TimeProvider clock)
 {
@@ -23,6 +24,7 @@ public sealed class ReviewService(
 
         restaurant.ReviewBy(authorId, ToContent(command), clock.GetUtcNow().UtcDateTime);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await sitePublisher.RequestRebuildAsync();
 
         return await queries.GetByIdAsync(restaurantId, cancellationToken) is { } detail ? detail : RestaurantErrors.NotFound;
     }
@@ -37,6 +39,8 @@ public sealed class ReviewService(
 
         restaurant.RemoveReviewBy(authorId, clock.GetUtcNow().UtcDateTime);
         await unitOfWork.SaveChangesAsync(cancellationToken);
+        await sitePublisher.RequestRebuildAsync();
+
         return Result.Success();
     }
 

@@ -1,7 +1,9 @@
 <!-- ===== Hero ===== -->
 <section class="hero container">
   <div class="hero-text fade-up">
-    <span class="eyebrow"><span class="icon">location_on</span> Uberaba & região</span>
+    <span class="eyebrow"
+      ><span class="icon" aria-hidden="true">location_on</span> Uberaba & região</span
+    >
     <h1>Comer bem é a nossa forma favorita de <em>colecionar memórias</em>.</h1>
     <p class="lead">
       Somos um casal que adora descobrir novos sabores. Aqui contamos, com sinceridade e carinho,
@@ -9,7 +11,7 @@
     </p>
     <div class="cta">
       <a routerLink="/restaurantes" class="btn">
-        Explorar restaurantes <span class="icon">arrow_forward</span>
+        Explorar restaurantes <span class="icon" aria-hidden="true">arrow_forward</span>
       </a>
       <a routerLink="/sobre" class="btn btn-ghost">Quem somos</a>
     </div>
@@ -17,12 +19,12 @@
 
   <div class="hero-media fade-up">
     <div class="arch">
-      <img src="images/nos.png" alt="O casal do Nosso Sabor" width="520" height="640" />
+      <img ngSrc="images/nos.webp" alt="O casal do Nosso Sabor" width="500" height="750" priority />
     </div>
     @if (safeValue(stats); as s) {
       @if (s.averageRating != null) {
         <div class="badge badge-rating">
-          <span class="icon filled">star</span>
+          <span class="icon filled" aria-hidden="true">star</span>
           <div>
             <strong>{{ s.averageRating | rating }}</strong>
             <small>nota média</small>
@@ -30,7 +32,7 @@
         </div>
       }
       <div class="badge badge-count">
-        <span class="icon">restaurant_menu</span>
+        <span class="icon" aria-hidden="true">restaurant_menu</span>
         <div>
           <strong>{{ s.restaurantCount }}</strong>
           <small>{{ s.restaurantCount === 1 ? 'lugar visitado' : 'lugares visitados' }}</small>
@@ -54,7 +56,10 @@
       </div>
       <div>
         <dt>Média das notas</dt>
-        <dd>{{ s.averageRating | rating }} <span class="icon filled star">star</span></dd>
+        <dd>
+          {{ s.averageRating | rating }}
+          <span class="icon filled star" aria-hidden="true">star</span>
+        </dd>
       </div>
       <div>
         <dt>Culinária favorita</dt>
@@ -72,7 +77,7 @@
       <h2>Visitas recentes</h2>
     </div>
     <a routerLink="/restaurantes" class="btn btn-ghost btn-sm"
-      >Ver todos <span class="icon">arrow_forward</span></a
+      >Ver todos <span class="icon" aria-hidden="true">arrow_forward</span></a
     >
   </header>
 
@@ -128,7 +133,7 @@
             <a [routerLink]="['/restaurantes', r.slug]" class="rank-item">
               <span class="position">{{ i + 1 }}</span>
               @if (r.coverImageUrl | imageUrl; as src) {
-                <img [src]="src" [alt]="r.name" loading="lazy" />
+                <img [ngSrc]="src" [alt]="r.name" width="72" height="72" />
               }
               <div class="rank-info">
                 <h3>{{ r.name }}</h3>
@@ -150,6 +155,8 @@
       <h2>Tem um lugar que a gente precisa conhecer?</h2>
       <p>Mande a sua indicação. Adoramos uma boa dica!</p>
     </div>
-    <a routerLink="/contato" class="btn">Indicar um restaurante <span class="icon">send</span></a>
+    <a routerLink="/contato" class="btn"
+      >Indicar um restaurante <span class="icon" aria-hidden="true">send</span></a
+    >
   </div>
 </section>

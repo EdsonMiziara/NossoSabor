@@ -3,11 +3,11 @@
     <header class="admin-header">
       <div class="title">
         @if (r.coverImageUrl | imageUrl; as src) {
-          <img [src]="src" [alt]="r.name" />
+          <img [ngSrc]="src" [alt]="r.name" width="96" height="96" />
         }
         <div>
           <a [routerLink]="['/restaurantes', r.slug]" class="back"
-            ><span class="icon">arrow_back</span> {{ r.name }}</a
+            ><span class="icon" aria-hidden="true">arrow_back</span> {{ r.name }}</a
           >
           <span class="eyebrow">{{ myReview() ? 'Editar' : 'Nova' }} avaliação</span>
           <h1>Como foi no {{ r.name }}?</h1>
@@ -29,7 +29,7 @@
         @for (c of criteria; track c.key) {
           <div class="criterion">
             <span class="criterion-label"
-              ><span class="icon">{{ c.icon }}</span> {{ c.label }}</span
+              ><span class="icon" aria-hidden="true">{{ c.icon }}</span> {{ c.label }}</span
             >
             <app-rating-input [formControlName]="c.key" [label]="c.label" [clearable]="true" />
           </div>
@@ -45,6 +45,9 @@
           formControlName="highlightDish"
           placeholder="O que você pediria de novo?"
         />
+        @if (form.controls.highlightDish.touched && form.controls.highlightDish.invalid) {
+          <span class="error">Use até 120 caracteres.</span>
+        }
       </div>
 
       <div class="field">
@@ -57,25 +60,29 @@
           placeholder="Ambiente, atendimento, sabores, aquela história da visita…"
         ></textarea>
         <span class="hint">{{ form.controls.comment.value.length }}/4000</span>
+        @if (form.controls.comment.touched && form.controls.comment.invalid) {
+          <span class="error">Use até 4000 caracteres.</span>
+        }
       </div>
 
       <div class="form-actions">
         @if (myReview()) {
           <button type="button" class="btn btn-danger" (click)="remove()" [disabled]="saving()">
-            <span class="icon">delete</span> Excluir avaliação
+            <span class="icon" aria-hidden="true">delete</span> Excluir avaliação
           </button>
         }
         <span class="spacer"></span>
         <a [routerLink]="['/restaurantes', r.slug]" class="btn btn-ghost">Cancelar</a>
         <button type="submit" class="btn" [disabled]="saving()">
-          <span class="icon">publish</span> {{ saving() ? 'Publicando…' : 'Publicar avaliação' }}
+          <span class="icon" aria-hidden="true">publish</span>
+          {{ saving() ? 'Publicando…' : 'Publicar avaliação' }}
         </button>
       </div>
     </form>
 
     @for (other of partnerReviews(); track other.id) {
       <aside class="partner card">
-        <span class="icon">favorite</span>
+        <span class="icon" aria-hidden="true">favorite</span>
         <p>
           <strong>{{ other.authorName }}</strong> deu <strong>{{ other.rating }}</strong> estrelas
           para este lugar.
