@@ -58,6 +58,7 @@ public sealed class Restaurant : AggregateRoot<RestaurantId>
     public string? InstagramUrl { get; private set; }
     public string? MapsUrl { get; private set; }
     public DateOnly? VisitedOn { get; private set; }
+    public Coordinates? Coordinates { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
 
@@ -96,6 +97,9 @@ public sealed class Restaurant : AggregateRoot<RestaurantId>
     }
 
     public void ChangeSlug(Slug slug) => Slug = slug;
+
+    /// <summary>Marca o restaurante no mapa; null tira ele de lá.</summary>
+    public void PlaceAt(Coordinates? coordinates) => Coordinates = coordinates;
 
     /// <summary>Cria a avaliação do autor ou atualiza a que ele já fez.</summary>
     public Review ReviewBy(UserId authorId, ReviewContent content, DateTime now)

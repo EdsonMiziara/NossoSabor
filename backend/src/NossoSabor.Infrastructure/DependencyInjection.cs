@@ -1,11 +1,13 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using NossoSabor.Application.Abstractions;
 using NossoSabor.Application.Restaurants;
 using NossoSabor.Domain.Common;
 using NossoSabor.Domain.Restaurants;
 using NossoSabor.Domain.Users;
+using NossoSabor.Infrastructure.Geocoding;
 using NossoSabor.Infrastructure.Persistence;
 using NossoSabor.Infrastructure.Persistence.Seeding;
 using NossoSabor.Infrastructure.Publishing;
@@ -22,6 +24,7 @@ public static class DependencyInjection
         AddSecurity(services, configuration);
         AddStorage(services, configuration);
         AddSitePublishing(services, configuration);
+        AddGeocoding(services, configuration);
         return services;
     }
 
@@ -64,6 +67,21 @@ public static class DependencyInjection
             services.AddHttpClient<IImageStorage, CloudinaryImageStorage>(http => http.Timeout = TimeSpan.FromSeconds(30));
         else
             services.AddSingleton<IImageStorage, LocalImageStorage>();
+    }
+
+    private static void AddGeocoding(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<GeocodingOptions>()
+            .Bind(configuration.GetSection(GeocodingOptions.Section))
+            .Validate(o => o.IsValid, "Geocoding:BaseUrl precisa ser um endereço https, com um Geocoding:UserAgent.")
+            .ValidateOnStart();
+
+        services.AddSingleton<RequestPacer>();
+        services.AddHttpClient<IGeocoder, NominatimGeocoder>((provider, http) =>
+        {
+            http.Timeout = TimeSpan.FromSeconds(5);
+            http.DefaultRequestHeaders.UserAgent.ParseAdd(provider.GetRequiredService<IOptions<GeocodingOptions>>().Value.UserAgent);
+        });
     }
 
     private static void AddSitePublishing(IServiceCollection services, IConfiguration configuration)

@@ -37,13 +37,15 @@ internal sealed class RestaurantQueries(AppDbContext db) : IRestaurantQueries
                 r.VisitedOn,
                 Average = r.Reviews.Average(x => (decimal?)x.Rating.Value),
                 Count = r.Reviews.Count,
+                r.Coordinates,
             })
             .ToListAsync(cancellationToken);
 
         var items = rows
             .Select(r => new RestaurantSummaryDto(
                 r.Id.Value, r.Slug.Value, r.Name, r.Summary, r.Cuisine, r.City, (int?)r.PriceLevel,
-                r.CoverImageUrl, r.VisitedOn, Round(r.Average), r.Count))
+                r.CoverImageUrl, r.VisitedOn, Round(r.Average), r.Count,
+                r.Coordinates?.Latitude, r.Coordinates?.Longitude))
             .ToList();
 
         return new PagedResult<RestaurantSummaryDto>(items, total, query.SafePage, query.SafePageSize);
@@ -144,8 +146,9 @@ internal sealed class RestaurantQueries(AppDbContext db) : IRestaurantQueries
         return new RestaurantDetailDto(
             restaurant.Id.Value, restaurant.Slug.Value, restaurant.Name, restaurant.Summary, restaurant.Cuisine,
             restaurant.City, restaurant.Address, (int?)restaurant.PriceLevel, restaurant.CoverImageUrl,
-            restaurant.InstagramUrl, restaurant.MapsUrl, restaurant.VisitedOn, restaurant.AverageRating,
-            reviews, restaurant.CreatedAt, restaurant.UpdatedAt);
+            restaurant.InstagramUrl, restaurant.MapsUrl, restaurant.VisitedOn,
+            restaurant.Coordinates?.Latitude, restaurant.Coordinates?.Longitude, restaurant.AverageRating, reviews,
+            restaurant.CreatedAt, restaurant.UpdatedAt);
     }
 
     private static decimal? Round(decimal? value) => value is { } v ? Score.RoundAverage(v) : null;

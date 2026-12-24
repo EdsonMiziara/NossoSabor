@@ -46,7 +46,8 @@ internal sealed class FakeRestaurantQueries(FakeRestaurantRepository repository)
     public Task<RestaurantDetailDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(repository.Restaurants.Find(r => r.Id.Value == id) is { } r
             ? new RestaurantDetailDto(r.Id.Value, r.Slug.Value, r.Name, r.Summary, r.Cuisine, r.City, r.Address,
-                (int?)r.PriceLevel, r.CoverImageUrl, r.InstagramUrl, r.MapsUrl, r.VisitedOn, r.AverageRating, [],
+                (int?)r.PriceLevel, r.CoverImageUrl, r.InstagramUrl, r.MapsUrl, r.VisitedOn,
+                r.Coordinates?.Latitude, r.Coordinates?.Longitude, r.AverageRating, [],
                 r.CreatedAt, r.UpdatedAt)
             : null);
 
@@ -103,6 +104,18 @@ internal sealed class FakeImageStorage : IImageStorage
     {
         Deleted.Add(url);
         return Task.CompletedTask;
+    }
+}
+
+internal sealed class FakeGeocoder : IGeocoder
+{
+    public Coordinates? Result { get; set; }
+    public List<string> Searches { get; } = [];
+
+    public Task<Coordinates?> FindAsync(string address, string? city, CancellationToken cancellationToken = default)
+    {
+        Searches.Add($"{address}, {city}");
+        return Task.FromResult(Result);
     }
 }
 
