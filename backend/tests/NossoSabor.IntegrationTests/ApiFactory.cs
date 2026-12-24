@@ -1,6 +1,9 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using NossoSabor.Application.Auth;
 using NossoSabor.Infrastructure.Persistence;
 using Testcontainers.MsSql;
 
@@ -12,22 +15,44 @@ namespace NossoSabor.IntegrationTests;
 /// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
+    public const string AuthorEmail = "autor@exemplo.com";
+    public const string AuthorName = "Autor de Teste";
+
     private readonly string _databaseName = $"NossoSabor_Tests_{Guid.NewGuid():N}";
     private MsSqlContainer? _container;
-    private string _connectionString = string.Empty;
+    private string? _authorToken;
+
+    public string AuthorPassword { get; } = Guid.NewGuid().ToString("N");
+
+    /// <summary>Pasta temporária das fotos, para os testes não gravarem no wwwroot.</summary>
+    public string UploadsPath { get; } = Path.Combine(Path.GetTempPath(), $"nossosabor-tests-{Guid.NewGuid():N}");
+
+    public string ConnectionString { get; private set; } = string.Empty;
 
     public async Task InitializeAsync()
     {
         if (OperatingSystem.IsWindows())
         {
-            _connectionString =
+            ConnectionString =
                 $@"Server=(localdb)\MSSQLLocalDB;Database={_databaseName};Trusted_Connection=True;TrustServerCertificate=True";
             return;
         }
 
         _container = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2022-latest").Build();
         await _container.StartAsync();
-        _connectionString = _container.GetConnectionString();
+        ConnectionString = _container.GetConnectionString();
+    }
+
+    public HttpClient CreateVisitorClient() =>
+        CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+
+    /// <summary>Cliente já autenticado. O token é reaproveitado porque a API limita os logins por minuto.</summary>
+    public async Task<HttpClient> CreateAuthorClientAsync()
+    {
+        var client = CreateVisitorClient();
+        _authorToken ??= await LoginAsync(client);
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _authorToken);
+        return client;
     }
 
     async Task IAsyncLifetime.DisposeAsync()
@@ -38,10 +63,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         }
         else
         {
-            var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(_connectionString).Options;
+            var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(ConnectionString).Options;
             await using var db = new AppDbContext(options);
             await db.Database.EnsureDeletedAsync();
         }
+
+        if (Directory.Exists(UploadsPath)) Directory.Delete(UploadsPath, recursive: true);
 
         await DisposeAsync();
     }
@@ -50,8 +77,19 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         // Ambiente próprio, para não ler o appsettings.Development.json de quem está rodando.
         builder.UseEnvironment("Testing");
-        builder.UseSetting("ConnectionStrings:Default", _connectionString);
+        builder.UseSetting("ConnectionStrings:Default", ConnectionString);
         builder.UseSetting("Jwt:Key", Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"));
+        builder.UseSetting("Storage:Local:RootPath", UploadsPath);
         builder.UseSetting("Seed:DemoData", "true");
+        builder.UseSetting("Seed:Users:0:Email", AuthorEmail);
+        builder.UseSetting("Seed:Users:0:DisplayName", AuthorName);
+        builder.UseSetting("Seed:Users:0:Password", AuthorPassword);
+    }
+
+    private async Task<string> LoginAsync(HttpClient client)
+    {
+        var response = await client.PostAsJsonAsync("/api/auth/login", new LoginCommand(AuthorEmail, AuthorPassword));
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<AuthResult>())!.Token;
     }
 }

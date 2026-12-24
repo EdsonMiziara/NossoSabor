@@ -1,13 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace NossoSabor.IntegrationTests;
 
 public sealed class RestaurantsApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
-    private readonly HttpClient _client = factory.CreateClient(
-        new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+    private readonly HttpClient _client = factory.CreateVisitorClient();
 
     [Fact]
     public async Task List_BancoComDadosDeExemplo_DevolveOsRestaurantes()
