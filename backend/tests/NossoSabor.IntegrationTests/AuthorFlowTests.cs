@@ -23,7 +23,7 @@ public sealed class AuthorFlowTests(ApiFactory factory) : IClassFixture<ApiFacto
     {
         var author = await factory.CreateAuthorClientAsync();
 
-        var me = await author.GetFromJsonAsync<UserDto>("/api/auth/me");
+        var me = await author.GetFromJsonAsync<UserDto>("/api/auth/me", TestData.Json);
 
         Assert.Equal(ApiFactory.AuthorName, me?.DisplayName);
     }

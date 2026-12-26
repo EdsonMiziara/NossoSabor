@@ -93,6 +93,6 @@ public sealed class SecurityTests(ApiFactory factory) : IClassFixture<ApiFactory
     private static async Task<AuthResult> ReadSessionAsync(HttpResponseMessage response)
     {
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<AuthResult>())!;
+        return (await response.Content.ReadFromJsonAsync<AuthResult>(TestData.Json))!;
     }
 }

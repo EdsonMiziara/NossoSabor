@@ -18,8 +18,11 @@ public sealed class SeedOptions
     /// <summary>Cria os restaurantes do site antigo quando o banco está vazio.</summary>
     public bool DemoData { get; set; }
 
-    /// <summary>Autores do blog. Só são criados se o e-mail ainda não existir — a senha nunca é sobrescrita.</summary>
+    /// <summary>Autores criados quando o banco ainda não tem nenhuma conta. Depois disso, quem dá permissões é o superadmin.</summary>
     public IList<SeedUser> Users { get; } = [];
+
+    /// <summary>E-mail do autor que vira o único superadmin. Só vale enquanto não existir um.</summary>
+    public string SuperAdminEmail { get; set; } = string.Empty;
 }
 
 public sealed class SeedUser
@@ -47,6 +50,8 @@ public static class DatabaseInitializer
         var now = provider.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime;
         await SeedUsersAsync(db, provider.GetRequiredService<IPasswordHasher>(), options, now, logger, cancellationToken);
 
+        await SetSuperAdminAsync(db, options.SuperAdminEmail, logger, cancellationToken);
+
         if (options.DemoData)
             await SeedDemoRestaurantsAsync(db, now, logger, cancellationToken);
     }
@@ -61,16 +66,35 @@ public static class DatabaseInitializer
     private static async Task SeedUsersAsync(
         AppDbContext db, IPasswordHasher hasher, SeedOptions options, DateTime now, ILogger logger, CancellationToken cancellationToken)
     {
+        // Só no banco vazio: senão, um autor que trocou de e-mail seria recriado com o antigo e a senha inicial.
+        if (await db.Users.AnyAsync(cancellationToken)) return;
+
         foreach (var seed in options.Users.Where(u => !string.IsNullOrWhiteSpace(u.Email) && !string.IsNullOrWhiteSpace(u.Password)))
         {
             var email = Email.Create(seed.Email);
-            if (await db.Users.AnyAsync(u => u.Email == email, cancellationToken)) continue;
-
-            db.Users.Add(User.Register(email, seed.DisplayName, hasher.Hash(seed.Password), now));
+            db.Users.Add(User.RegisterAuthor(email, seed.DisplayName, hasher.Hash(seed.Password), now));
             logger.AuthorRegistered(email.Value);
         }
 
         await db.SaveChangesAsync(cancellationToken);
+    }
+
+    private static async Task SetSuperAdminAsync(AppDbContext db, string configuredEmail, ILogger logger, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(configuredEmail)) return;
+        if (await db.Users.AnyAsync(u => u.Role == UserRole.SuperAdmin, cancellationToken)) return;
+
+        var email = Email.Create(configuredEmail);
+        var chosen = await db.Users.FirstOrDefaultAsync(u => u.Email == email, cancellationToken);
+        if (chosen is not { Role: UserRole.Admin, IsBlocked: false })
+        {
+            logger.SuperAdminNotEligible();
+            return;
+        }
+
+        chosen.PromoteToSuperAdmin();
+        await db.SaveChangesAsync(cancellationToken);
+        logger.SuperAdminChanged();
     }
 
     private static async Task SeedDemoRestaurantsAsync(AppDbContext db, DateTime now, ILogger logger, CancellationToken cancellationToken)
@@ -112,6 +136,12 @@ internal static partial class SeedLog
 {
     [LoggerMessage(Level = LogLevel.Information, Message = "Autor {Email} cadastrado.")]
     public static partial void AuthorRegistered(this ILogger logger, string email);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Superadmin definido pela configuração.")]
+    public static partial void SuperAdminChanged(this ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Seed:SuperAdminEmail não é de um admin com a conta ativa. O site está sem superadmin.")]
+    public static partial void SuperAdminNotEligible(this ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Restaurantes de exemplo criados.")]
     public static partial void DemoDataCreated(this ILogger logger);

@@ -23,7 +23,7 @@ public sealed class RestaurantsController(IRestaurantQueries queries, Restaurant
             : ProblemFor(RestaurantErrors.NotFound);
 
     [HttpPost]
-    [Authorize]
+    [Authorize(Roles = Roles.Editors)]
     public async Task<ActionResult<RestaurantDetailDto>> Create(SaveRestaurantCommand command, CancellationToken cancellationToken)
     {
         var result = await restaurants.CreateAsync(command, cancellationToken);
@@ -33,12 +33,12 @@ public sealed class RestaurantsController(IRestaurantQueries queries, Restaurant
     }
 
     [HttpPut("{id:guid}")]
-    [Authorize]
+    [Authorize(Roles = Roles.Editors)]
     public async Task<ActionResult<RestaurantDetailDto>> Update(Guid id, SaveRestaurantCommand command, CancellationToken cancellationToken) =>
         FromResult(await restaurants.UpdateAsync(id, command, cancellationToken));
 
     [HttpDelete("{id:guid}")]
-    [Authorize]
+    [Authorize(Roles = Roles.Authors)]
     public async Task<IActionResult> Delete(Guid id, CancellationToken cancellationToken) =>
         FromResult(await restaurants.DeleteAsync(id, cancellationToken));
 }

@@ -18,7 +18,7 @@ public class AuthServiceTests
     {
         _edson = User.Register(Email.Create("edson@nossosabor.dev"), "Edson", _hasher.Hash(Password), DateTime.UtcNow);
         _users.Add(_edson);
-        _sut = new AuthService(_users, _hasher, new FakeTokenService(), _currentUser, _unitOfWork);
+        _sut = new AuthService(_users, _hasher, new FakeTokenService(), _currentUser, _unitOfWork, TimeProvider.System);
     }
 
     [Fact]
@@ -52,8 +52,8 @@ public class AuthServiceTests
 
         Assert.True(result.IsSuccess);
         Assert.True(_hasher.Verify(_edson.PasswordHash, "NovaSenha456"));
-        Assert.False(await _sut.IsSessionActiveAsync(_edson.Id, oldStamp));
-        Assert.True(await _sut.IsSessionActiveAsync(_edson.Id, _edson.SecurityStamp));
+        Assert.Null(await _sut.GetActiveSessionRoleAsync(_edson.Id, oldStamp));
+        Assert.NotNull(await _sut.GetActiveSessionRoleAsync(_edson.Id, _edson.SecurityStamp));
         Assert.Equal(1, _unitOfWork.Saves);
     }
 
@@ -66,7 +66,7 @@ public class AuthServiceTests
         var result = await _sut.LogoutAsync();
 
         Assert.True(result.IsSuccess);
-        Assert.False(await _sut.IsSessionActiveAsync(_edson.Id, oldStamp));
+        Assert.Null(await _sut.GetActiveSessionRoleAsync(_edson.Id, oldStamp));
         Assert.Equal(1, _unitOfWork.Saves);
     }
 

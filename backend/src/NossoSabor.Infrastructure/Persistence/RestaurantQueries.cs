@@ -138,7 +138,7 @@ internal sealed class RestaurantQueries(AppDbContext db) : IRestaurantQueries
         var reviews = restaurant.Reviews
             .OrderBy(r => r.CreatedAt)
             .Select(r => new ReviewDto(
-                r.Id.Value, r.AuthorId.Value, authors[r.AuthorId].DisplayName, authors[r.AuthorId].AvatarUrl,
+                r.Id.Value, r.AuthorId.Value, authors[r.AuthorId].DisplayName, authors[r.AuthorId].AvatarUrl, authors[r.AuthorId].Title,
                 r.Rating.Value, r.Food?.Value, r.Service?.Value, r.Ambience?.Value, r.Value?.Value,
                 r.Comment, r.HighlightDish, r.CreatedAt, r.UpdatedAt))
             .ToList();

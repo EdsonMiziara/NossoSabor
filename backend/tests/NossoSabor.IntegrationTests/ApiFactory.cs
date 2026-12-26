@@ -115,6 +115,6 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     {
         var response = await client.PostAsJsonAsync("/api/auth/login", new LoginCommand(AuthorEmail, AuthorPassword));
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<AuthResult>())!.Token;
+        return (await response.Content.ReadFromJsonAsync<AuthResult>(TestData.Json))!.Token;
     }
 }

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
+using NossoSabor.Domain.Users;
 using NossoSabor.Infrastructure.Persistence;
 
 namespace NossoSabor.IntegrationTests;
@@ -27,7 +28,8 @@ public sealed class MigrationTests(ApiFactory factory) : IClassFixture<ApiFactor
         var restaurant = await db.Restaurants.SingleAsync();
         Assert.Equal("Antigo", restaurant.Name);
         Assert.Null(restaurant.Coordinates);
-        Assert.Equal("Antigo", (await db.Users.SingleAsync()).DisplayName);
+        var author = await db.Users.SingleAsync();
+        Assert.Equal(("Antigo", UserRole.Admin, false), (author.DisplayName, author.Role, author.IsBlocked));
     }
 
     [Fact]

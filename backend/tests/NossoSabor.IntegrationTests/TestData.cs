@@ -1,5 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Mvc;
 using NossoSabor.Application.Restaurants;
 
@@ -8,6 +10,12 @@ namespace NossoSabor.IntegrationTests;
 /// <summary>Dados e passos repetidos nos testes da API.</summary>
 internal static class TestData
 {
+    /// <summary>A API escreve os papéis como texto ("superAdmin").</summary>
+    public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
+    };
+
     /// <summary>Só a assinatura de um JPEG, que é o que a API confere.</summary>
     public static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0, 0, 0, 0, 0, 0, 0, 0];
 

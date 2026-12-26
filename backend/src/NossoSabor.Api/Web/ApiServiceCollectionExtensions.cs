@@ -15,6 +15,7 @@ namespace NossoSabor.Api.Web;
 public static class RateLimitPolicies
 {
     public const string Login = "login";
+    public const string Register = "register";
 }
 
 internal static class ApiServiceCollectionExtensions
@@ -33,7 +34,7 @@ internal static class ApiServiceCollectionExtensions
         services.AddScoped<ICurrentUser, CurrentUser>();
 
         services.AddJwtAuthentication(configuration);
-        services.AddLoginRateLimit();
+        services.AddAuthRateLimits();
         services.AddFrontendCors(configuration);
         services.AddProxySupport(configuration);
 
@@ -55,36 +56,43 @@ internal static class ApiServiceCollectionExtensions
                     ValidAudience = jwt.Audience,
                     IssuerSigningKey = jwt.SigningKey,
                     ValidateIssuerSigningKey = true,
+                    RoleClaimType = Roles.ClaimType,
                     ClockSkew = TimeSpan.FromMinutes(1),
                 };
-                options.Events = new JwtBearerEvents { OnTokenValidated = RejectRevokedTokenAsync };
+                options.Events = new JwtBearerEvents { OnTokenValidated = LoadCurrentRoleAsync };
             });
 
         services.AddAuthorization();
     }
 
-    private static async Task RejectRevokedTokenAsync(TokenValidatedContext context)
+    /// <summary>Recusa sessões revogadas e usa o papel que está no banco agora.</summary>
+    private static async Task LoadCurrentRoleAsync(TokenValidatedContext context)
     {
         var token = context.Principal!;
         var auth = context.HttpContext.RequestServices.GetRequiredService<AuthService>();
 
-        var isActive = Guid.TryParse(token.FindFirstValue(JwtRegisteredClaimNames.Sub), out var userId)
+        var role = Guid.TryParse(token.FindFirstValue(JwtRegisteredClaimNames.Sub), out var userId)
             && Guid.TryParse(token.FindFirstValue(JwtOptions.SecurityStampClaim), out var stamp)
-            && await auth.IsSessionActiveAsync(new UserId(userId), stamp, context.HttpContext.RequestAborted);
+                ? await auth.GetActiveSessionRoleAsync(new UserId(userId), stamp, context.HttpContext.RequestAborted)
+                : null;
 
-        if (!isActive) context.Fail("Sessão encerrada.");
+        if (role is null) context.Fail("Sessão encerrada.");
+        else ((ClaimsIdentity)token.Identity!).AddClaim(new Claim(Roles.ClaimType, role.Value.ToString()));
     }
 
-    /// <summary>Limita tentativas de login por IP para dificultar ataques de força bruta.</summary>
-    private static void AddLoginRateLimit(this IServiceCollection services) =>
+    /// <summary>Limita, por IP, as tentativas de login (força bruta) e os cadastros (contas criadas por robôs).</summary>
+    private static void AddAuthRateLimits(this IServiceCollection services) =>
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.AddPolicy(RateLimitPolicies.Login, context =>
-                RateLimitPartition.GetFixedWindowLimiter(
-                    context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                    _ => new FixedWindowRateLimiterOptions { PermitLimit = 5, Window = TimeSpan.FromMinutes(1) }));
+            options.AddPolicy(RateLimitPolicies.Login, context => LimitByIp(context, permits: 5, TimeSpan.FromMinutes(1)));
+            options.AddPolicy(RateLimitPolicies.Register, context => LimitByIp(context, permits: 10, TimeSpan.FromHours(1)));
         });
+
+    private static RateLimitPartition<string> LimitByIp(HttpContext context, int permits, TimeSpan window) =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = permits, Window = window });
 
     private static void AddFrontendCors(this IServiceCollection services, IConfiguration configuration)
     {

@@ -10,8 +10,22 @@ public sealed class AuthService(
     IPasswordHasher passwordHasher,
     ITokenService tokenService,
     ICurrentUser currentUser,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    TimeProvider clock)
 {
+    /// <summary>Cadastro público: a conta nasce sempre como usuário comum.</summary>
+    public async Task<Result<AuthResult>> RegisterAsync(RegisterCommand command, CancellationToken cancellationToken = default)
+    {
+        var email = Email.Create(command.Email);
+        if (IsWeak(command.Password)) return AuthErrors.WeakPassword;
+        if (await users.ExistsAsync(email, cancellationToken)) return AuthErrors.EmailInUse;
+
+        var user = User.Register(email, command.DisplayName, passwordHasher.Hash(command.Password), clock.GetUtcNow().UtcDateTime);
+        users.Add(user);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        return StartSession(user);
+    }
+
     public async Task<Result<AuthResult>> LoginAsync(LoginCommand command, CancellationToken cancellationToken = default)
     {
         var user = await FindByEmailAsync(command.Email, cancellationToken);
@@ -20,10 +34,12 @@ public sealed class AuthService(
         if (user is null || !passwordHasher.Verify(user.PasswordHash, command.Password))
             return AuthErrors.InvalidCredentials;
 
+        if (user.IsBlocked) return AuthErrors.Blocked;
+
         return StartSession(user);
     }
 
-    /// <summary>Encerra as sessões do autor em todos os aparelhos.</summary>
+    /// <summary>Encerra as sessões da conta em todos os aparelhos.</summary>
     public async Task<Result> LogoutAsync(CancellationToken cancellationToken = default)
     {
         var user = await GetAuthenticatedUserAsync(cancellationToken);
@@ -34,9 +50,15 @@ public sealed class AuthService(
         return Result.Success();
     }
 
-    /// <summary>Um token assinado e no prazo ainda pode ter sido revogado por logout ou troca de senha.</summary>
-    public async Task<bool> IsSessionActiveAsync(UserId userId, Guid securityStamp, CancellationToken cancellationToken = default) =>
-        await users.GetByIdAsync(userId, cancellationToken) is { } user && user.SecurityStamp == securityStamp;
+    /// <summary>
+    /// O papel atual da conta, ou null se a sessão não vale mais. Um token assinado e no prazo ainda pode ter sido
+    /// revogado por logout, troca de senha ou bloqueio. O papel vem do banco, e não do token, para que tirar um admin
+    /// valha já no próximo pedido.
+    /// </summary>
+    public async Task<UserRole?> GetActiveSessionRoleAsync(UserId userId, Guid securityStamp, CancellationToken cancellationToken = default) =>
+        await users.GetByIdAsync(userId, cancellationToken) is { IsBlocked: false } user && user.SecurityStamp == securityStamp
+            ? user.Role
+            : null;
 
     public async Task<Result<UserDto>> GetCurrentUserAsync(CancellationToken cancellationToken = default)
     {
@@ -53,13 +75,34 @@ public sealed class AuthService(
         if (!passwordHasher.Verify(user.PasswordHash, command.CurrentPassword))
             return AuthErrors.WrongCurrentPassword;
 
-        if (string.IsNullOrWhiteSpace(command.NewPassword) || command.NewPassword.Length < AuthErrors.MinPasswordLength)
-            return AuthErrors.WeakPassword;
+        if (IsWeak(command.NewPassword)) return AuthErrors.WeakPassword;
 
         user.ChangePasswordHash(passwordHasher.Hash(command.NewPassword));
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return StartSession(user);
     }
+
+    /// <summary>Troca o e-mail de login, com a senha como prova, e devolve um token novo para a sessão atual.</summary>
+    public async Task<Result<AuthResult>> ChangeEmailAsync(ChangeEmailCommand command, CancellationToken cancellationToken = default)
+    {
+        var user = await GetAuthenticatedUserAsync(cancellationToken);
+        if (user is null) return AuthErrors.NotAuthenticated;
+
+        if (!passwordHasher.Verify(user.PasswordHash, command.CurrentPassword))
+            return AuthErrors.WrongCurrentPassword;
+
+        var email = Email.Create(command.NewEmail);
+        if (email != user.Email)
+        {
+            if (await users.ExistsAsync(email, cancellationToken)) return AuthErrors.EmailInUse;
+            user.ChangeEmail(email);
+            await unitOfWork.SaveChangesAsync(cancellationToken);
+        }
+        return StartSession(user);
+    }
+
+    private static bool IsWeak(string? password) =>
+        string.IsNullOrWhiteSpace(password) || password.Length < AuthErrors.MinPasswordLength;
 
     private AuthResult StartSession(User user)
     {

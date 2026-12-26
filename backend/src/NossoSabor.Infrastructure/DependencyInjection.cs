@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using NossoSabor.Application.Abstractions;
+using NossoSabor.Application.Accounts;
 using NossoSabor.Application.Restaurants;
 using NossoSabor.Domain.Common;
 using NossoSabor.Domain.Restaurants;
@@ -38,6 +39,7 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IAccountQueries, AccountQueries>();
         services.AddScoped<IRestaurantRepository, RestaurantRepository>();
         services.AddScoped<IRestaurantQueries, RestaurantQueries>();
 

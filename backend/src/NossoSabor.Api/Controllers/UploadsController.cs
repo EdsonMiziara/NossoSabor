@@ -8,7 +8,7 @@ namespace NossoSabor.Api.Controllers;
 public sealed record UploadResponse(string Url);
 
 [Route("api/uploads")]
-[Authorize]
+[Authorize(Roles = Roles.Editors)]
 public sealed class UploadsController(ImageService images) : ApiControllerBase
 {
     private const long MultipartOverhead = 64 * 1024;

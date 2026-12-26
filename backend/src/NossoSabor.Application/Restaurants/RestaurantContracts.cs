@@ -97,6 +97,7 @@ public sealed record ReviewDto(
     Guid AuthorId,
     string AuthorName,
     string? AuthorAvatarUrl,
+    string? AuthorTitle,
     decimal Rating,
     decimal? Food,
     decimal? Service,

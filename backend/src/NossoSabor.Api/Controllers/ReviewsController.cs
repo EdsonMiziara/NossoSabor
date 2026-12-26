@@ -7,7 +7,7 @@ namespace NossoSabor.Api.Controllers;
 
 /// <summary>A avaliação do autor logado ("me") para um restaurante.</summary>
 [Route("api/restaurants/{restaurantId:guid}/reviews/me")]
-[Authorize]
+[Authorize(Roles = Roles.Authors)]
 public sealed class ReviewsController(ReviewService reviews) : ApiControllerBase
 {
     [HttpPut]
