@@ -30,7 +30,7 @@ public sealed class RestaurantService(
 
         restaurants.Add(restaurant);
         await unitOfWork.SaveChangesAsync(cancellationToken);
-        await sitePublisher.RequestRebuildAsync();
+        sitePublisher.RequestRebuild();
 
         return await LoadDetailAsync(restaurant.Id, cancellationToken);
     }
@@ -55,7 +55,7 @@ public sealed class RestaurantService(
         // Já está salvo: se o autor fechar a página agora, a foto antiga ainda é apagada e o site, refeito.
         if (previousCover is not null && previousCover != restaurant.CoverImageUrl)
             await imageStorage.DeleteAsync(previousCover, CancellationToken.None);
-        await sitePublisher.RequestRebuildAsync();
+        sitePublisher.RequestRebuild();
 
         return await LoadDetailAsync(restaurant.Id, cancellationToken);
     }
@@ -70,7 +70,7 @@ public sealed class RestaurantService(
 
         if (restaurant.CoverImageUrl is not null)
             await imageStorage.DeleteAsync(restaurant.CoverImageUrl, CancellationToken.None);
-        await sitePublisher.RequestRebuildAsync();
+        sitePublisher.RequestRebuild();
 
         return Result.Success();
     }

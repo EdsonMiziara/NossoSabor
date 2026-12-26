@@ -1,3 +1,5 @@
+using System.Threading.Channels;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NossoSabor.Application.Abstractions;
@@ -18,25 +20,53 @@ public sealed class SitePublishingOptions
         || (Uri.TryCreate(DeployHookUrl, UriKind.Absolute, out var url) && url.Scheme == Uri.UriSchemeHttps);
 }
 
-/// <summary>Avisa a Vercel para refazer o site. Nunca escreve o endereço do Deploy Hook no log.</summary>
+/// <summary>
+/// Avisa a Vercel para refazer o site, fora do pedido, para salvar não esperar por ela.
+/// Nunca escreve o endereço do Deploy Hook no log.
+/// </summary>
 internal sealed class VercelSitePublisher(
-    HttpClient http, IOptions<SitePublishingOptions> options, ILogger<VercelSitePublisher> logger) : ISitePublisher
+    IHttpClientFactory httpClients, IOptions<SitePublishingOptions> options, ILogger<VercelSitePublisher> logger)
+    : BackgroundService, ISitePublisher
 {
-    public async Task RequestRebuildAsync()
-    {
-        var hook = options.Value.DeployHookUrl;
-        if (hook.Length == 0) return;
+    public const string HttpClientName = "vercel";
 
+    private const int MaxAttempts = 2;
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(2);
+
+    // Um aviso na espera basta: a Vercel lê todo o conteúdo quando refaz o site.
+    private readonly Channel<bool> _pending = Channel.CreateBounded<bool>(
+        new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
+
+    public void RequestRebuild()
+    {
+        if (options.Value.DeployHookUrl.Length > 0) _pending.Writer.TryWrite(true);
+    }
+
+    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        await foreach (var _ in _pending.Reader.ReadAllAsync(stoppingToken))
+        {
+            // Se a resposta só demorou, repetir pode refazer o site duas vezes, o que não faz mal.
+            for (var attempt = 1; !await TrySendAsync(stoppingToken) && attempt < MaxAttempts; attempt++)
+                await Task.Delay(RetryDelay, stoppingToken);
+        }
+    }
+
+    private async Task<bool> TrySendAsync(CancellationToken stoppingToken)
+    {
         try
         {
-            using var response = await http.PostAsync(new Uri(hook), content: null);
-            if (!response.IsSuccessStatusCode)
-                logger.RebuildRejected((int)response.StatusCode);
+            using var http = httpClients.CreateClient(HttpClientName);
+            using var response = await http.PostAsync(new Uri(options.Value.DeployHookUrl), content: null, stoppingToken);
+            if (response.IsSuccessStatusCode) return true;
+
+            logger.RebuildRejected((int)response.StatusCode);
         }
-        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException && !stoppingToken.IsCancellationRequested)
         {
             logger.RebuildFailed(ex);
         }
+        return false;
     }
 }
 

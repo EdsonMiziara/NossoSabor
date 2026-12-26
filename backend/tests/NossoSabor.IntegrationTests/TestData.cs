@@ -35,6 +35,17 @@ internal static class TestData
         return await client.PostAsync("/api/uploads/images", form);
     }
 
+    /// <summary>Espera o que a API faz em segundo plano.</summary>
+    public static async Task WaitUntilAsync(Func<bool> condition)
+    {
+        var deadline = DateTime.UtcNow.AddSeconds(15);
+        while (!condition())
+        {
+            Assert.True(DateTime.UtcNow < deadline, "A API não terminou a tempo.");
+            await Task.Delay(50);
+        }
+    }
+
     public static async Task AssertProblemAsync(this HttpResponseMessage response, HttpStatusCode status, string code)
     {
         Assert.Equal(status, response.StatusCode);

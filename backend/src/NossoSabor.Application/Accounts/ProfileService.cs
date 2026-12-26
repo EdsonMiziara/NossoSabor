@@ -31,7 +31,7 @@ public sealed class ProfileService(
             await imageStorage.DeleteAsync(previousAvatar, CancellationToken.None);
         // Só o perfil dos autores aparece no site.
         if (user.Role is UserRole.Admin or UserRole.SuperAdmin)
-            await sitePublisher.RequestRebuildAsync();
+            sitePublisher.RequestRebuild();
 
         return UserDto.From(user);
     }

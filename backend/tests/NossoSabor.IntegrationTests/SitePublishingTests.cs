@@ -16,6 +16,7 @@ public sealed class SitePublishingTests(ApiFactory factory) : IClassFixture<ApiF
 
         await author.CreateRestaurantAsync(TestData.Restaurant("Avisa a Vercel"));
 
+        await TestData.WaitUntilAsync(() => vercel.Requests.Count > 0);
         var request = Assert.Single(vercel.Requests);
         Assert.Equal((HttpMethod.Post, Hook), (request.Method, request.Url.ToString()));
     }
@@ -29,6 +30,31 @@ public sealed class SitePublishingTests(ApiFactory factory) : IClassFixture<ApiF
         await author.CreateRestaurantAsync(TestData.Restaurant("Sem Aviso"));
 
         Assert.Empty(vercel.Requests);
+    }
+
+    [Fact]
+    public async Task VercelLenta_NaoSeguraAGravacaoEJuntaOsAvisos()
+    {
+        using var release = new ManualResetEventSlim();
+        var vercel = new ExternalServiceStub(_ =>
+        {
+            release.Wait(TimeSpan.FromSeconds(15));
+            return new HttpResponseMessage(HttpStatusCode.Created);
+        });
+        var author = await factory.CreateAuthorClientAsync(vercel, ("SitePublishing:DeployHookUrl", Hook));
+
+        // As gravações terminam com a Vercel ainda sem responder.
+        await author.CreateRestaurantAsync(TestData.Restaurant("Lenta 1"));
+        await TestData.WaitUntilAsync(() => vercel.Requests.Count == 1);
+        await author.CreateRestaurantAsync(TestData.Restaurant("Lenta 2"));
+        await author.CreateRestaurantAsync(TestData.Restaurant("Lenta 3"));
+        Assert.False(release.IsSet);
+        Assert.Single(vercel.Requests);
+
+        release.Set();
+        await TestData.WaitUntilAsync(() => vercel.Requests.Count == 2);
+        await Task.Delay(300);
+        Assert.Equal(2, vercel.Requests.Count);
     }
 
     [Theory]
@@ -46,7 +72,9 @@ public sealed class SitePublishingTests(ApiFactory factory) : IClassFixture<ApiF
         var created = await author.CreateRestaurantAsync(TestData.Restaurant($"Gravado Mesmo Assim {offline}"));
 
         Assert.Equal(HttpStatusCode.OK, (await author.GetAsync($"/api/restaurants/{created.Slug}")).StatusCode);
-        Assert.Contains(expectedLog, log.Text, StringComparison.Ordinal);
+        // A segunda tentativa também falha.
+        await TestData.WaitUntilAsync(() => log.Text.Split(expectedLog).Length > 2);
+        Assert.Equal(2, vercel.Requests.Count);
         Assert.DoesNotContain(Secret, log.Text, StringComparison.Ordinal);
     }
 }

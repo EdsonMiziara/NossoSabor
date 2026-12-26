@@ -109,7 +109,10 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(SitePublishingOptions.Section))
             .Validate(o => o.IsValid, "SitePublishing:DeployHookUrl precisa ser um endereço https.")
             .ValidateOnStart();
-        services.AddHttpClient<ISitePublisher, VercelSitePublisher>(http => http.Timeout = TimeSpan.FromSeconds(5))
+        services.AddHttpClient(VercelSitePublisher.HttpClientName, http => http.Timeout = TimeSpan.FromSeconds(20))
             .RemoveAllLoggers(); // o log padrão mostraria o endereço do Deploy Hook, que é segredo
+        services.AddSingleton<VercelSitePublisher>();
+        services.AddSingleton<ISitePublisher>(provider => provider.GetRequiredService<VercelSitePublisher>());
+        services.AddHostedService(provider => provider.GetRequiredService<VercelSitePublisher>());
     }
 }

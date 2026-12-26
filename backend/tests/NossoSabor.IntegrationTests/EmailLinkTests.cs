@@ -115,7 +115,7 @@ public sealed partial class EmailLinkTests(ApiFactory factory) : IClassFixture<A
 
         var (_, account) = await RegisterAsync(api);
         var message = await NextEmailAsync(resend, attempts);
-        await WaitUntilAsync(() => log.Text.Split("recusou um e-mail").Length > attempts);
+        await TestData.WaitUntilAsync(() => log.Text.Split("recusou um e-mail").Length > attempts);
 
         Assert.DoesNotContain(ApiKey, log.Text, StringComparison.Ordinal);
         Assert.DoesNotContain(message.Code, log.Text, StringComparison.Ordinal);
@@ -176,22 +176,12 @@ public sealed partial class EmailLinkTests(ApiFactory factory) : IClassFixture<A
     /// <summary>O envio acontece fora do pedido: espera o e-mail de número <paramref name="count"/>.</summary>
     private static async Task<Message> NextEmailAsync(ExternalServiceStub resend, int count)
     {
-        await WaitUntilAsync(() => resend.Requests.Count >= count);
+        await TestData.WaitUntilAsync(() => resend.Requests.Count >= count);
         var request = resend.Requests[count - 1];
         Assert.Equal("https://api.resend.com/emails", request.Url.ToString());
 
         using var json = JsonDocument.Parse(request.Json!);
         string Read(string name) => json.RootElement.GetProperty(name).GetString()!;
         return new Message(Read("from"), json.RootElement.GetProperty("to")[0].GetString()!, Read("text"), Read("html"));
-    }
-
-    private static async Task WaitUntilAsync(Func<bool> condition)
-    {
-        var deadline = DateTime.UtcNow.AddSeconds(15);
-        while (!condition())
-        {
-            Assert.True(DateTime.UtcNow < deadline, "O e-mail não foi enviado a tempo.");
-            await Task.Delay(50);
-        }
     }
 }

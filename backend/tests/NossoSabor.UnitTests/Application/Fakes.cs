@@ -126,11 +126,7 @@ internal sealed class FakeSitePublisher : ISitePublisher
 {
     public int Requests { get; private set; }
 
-    public Task RequestRebuildAsync()
-    {
-        Requests++;
-        return Task.CompletedTask;
-    }
+    public void RequestRebuild() => Requests++;
 }
 
 internal sealed class FakeEmailLinkRepository : IEmailLinkRepository

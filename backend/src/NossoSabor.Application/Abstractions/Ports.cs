@@ -42,10 +42,10 @@ public interface IGeocoder
 public interface ISitePublisher
 {
     /// <summary>
-    /// Pede para refazer as páginas prontas do site depois que o conteúdo muda. Uma falha vai para o log,
-    /// sem desfazer o que já foi salvo; por isso também não aceita cancelamento.
+    /// Pede para refazer as páginas prontas do site depois que o conteúdo muda. Volta na hora: o aviso sai em segundo
+    /// plano, e uma falha vai para o log, sem desfazer o que já foi salvo.
     /// </summary>
-    Task RequestRebuildAsync();
+    void RequestRebuild();
 }
 
 /// <summary>Os e-mails que o site manda para o dono de uma conta.</summary>
