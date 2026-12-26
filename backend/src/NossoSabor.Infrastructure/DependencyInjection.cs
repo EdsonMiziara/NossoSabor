@@ -9,6 +9,7 @@ using NossoSabor.Domain.Common;
 using NossoSabor.Domain.Restaurants;
 using NossoSabor.Domain.Users;
 using NossoSabor.Infrastructure.Geocoding;
+using NossoSabor.Infrastructure.Mailing;
 using NossoSabor.Infrastructure.Persistence;
 using NossoSabor.Infrastructure.Persistence.Seeding;
 using NossoSabor.Infrastructure.Publishing;
@@ -26,6 +27,7 @@ public static class DependencyInjection
         AddStorage(services, configuration);
         AddSitePublishing(services, configuration);
         AddGeocoding(services, configuration);
+        AddEmail(services, configuration);
         return services;
     }
 
@@ -39,6 +41,7 @@ public static class DependencyInjection
 
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IEmailLinkRepository, EmailLinkRepository>();
         services.AddScoped<IAccountQueries, AccountQueries>();
         services.AddScoped<IRestaurantRepository, RestaurantRepository>();
         services.AddScoped<IRestaurantQueries, RestaurantQueries>();
@@ -84,6 +87,20 @@ public static class DependencyInjection
             http.Timeout = TimeSpan.FromSeconds(5);
             http.DefaultRequestHeaders.UserAgent.ParseAdd(provider.GetRequiredService<IOptions<GeocodingOptions>>().Value.UserAgent);
         });
+    }
+
+    private static void AddEmail(IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddOptions<EmailOptions>()
+            .Bind(configuration.GetSection(EmailOptions.Section))
+            .Validate(o => o.IsValid, "Com Email:ApiKey, preencha também Email:From (um endereço) e Email:SiteUrl (https).")
+            .ValidateOnStart();
+
+        services.AddHttpClient(ResendMailer.HttpClientName, http => http.Timeout = TimeSpan.FromSeconds(10))
+            .RemoveAllLoggers(); // o log detalhado mostraria a chave da API
+        services.AddSingleton<ResendMailer>();
+        services.AddSingleton<IAccountMailer>(provider => provider.GetRequiredService<ResendMailer>());
+        services.AddHostedService(provider => provider.GetRequiredService<ResendMailer>());
     }
 
     private static void AddSitePublishing(IServiceCollection services, IConfiguration configuration)

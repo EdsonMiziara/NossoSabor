@@ -31,12 +31,18 @@ param cloudinaryApiKey = '000000000000000'
 // (https://operations.osmfoundation.org/policies/nominatim/). Vazio, o autor informa as coordenadas à mão.
 param geocodingBaseUrl = ''
 
+// E-mails de confirmação e de nova senha: veja "Envio de e-mails" no README.
+param emailFrom = 'Nosso Sabor <conta@nossosabor.edsonmiziara.com>'
+param siteUrl = 'https://nossosabor.edsonmiziara.com'
+
 // Segredos: NUNCA escreva aqui. Passe por variável de ambiente:
 //   $env:JWT_KEY = (openssl rand -base64 48)
 //   $env:AUTHORS_PASSWORD = '...'
 //   $env:CLOUDINARY_API_SECRET = '...'
 //   $env:VERCEL_DEPLOY_HOOK = '...'   (opcional, só depois de conectar a Vercel ao GitHub)
+//   $env:RESEND_API_KEY = '...'       (opcional; vazia desliga o envio de e-mails)
 param jwtKey = readEnvironmentVariable('JWT_KEY')
 param authorsInitialPassword = readEnvironmentVariable('AUTHORS_PASSWORD')
 param cloudinaryApiSecret = readEnvironmentVariable('CLOUDINARY_API_SECRET')
 param vercelDeployHookUrl = readEnvironmentVariable('VERCEL_DEPLOY_HOOK', '')
+param resendApiKey = readEnvironmentVariable('RESEND_API_KEY', '')

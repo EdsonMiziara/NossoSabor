@@ -48,6 +48,28 @@ public interface ISitePublisher
     Task RequestRebuildAsync();
 }
 
+/// <summary>Os e-mails que o site manda para o dono de uma conta.</summary>
+public interface IAccountMailer
+{
+    /// <summary>Falso enquanto o serviço de e-mail não está configurado.</summary>
+    bool IsEnabled { get; }
+
+    /// <summary>
+    /// Coloca o e-mail na fila e volta na hora, para o tempo de resposta não revelar se a conta existe.
+    /// Uma falha de envio vai para o log. Sem serviço configurado, não faz nada.
+    /// </summary>
+    void Queue(AccountEmail email);
+}
+
+/// <summary>Sem o nome da pessoa: quem se cadastra com o e-mail de outra escolheria o texto que ela recebe.</summary>
+/// <param name="Purpose">O que o link faz, ou null para o aviso de que o e-mail da conta mudou.</param>
+public sealed record AccountEmail(EmailLinkPurpose? Purpose, Email To, string? Code)
+{
+    public static AccountEmail WithLink(EmailLinkPurpose purpose, Email to, string code) => new(purpose, to, code);
+
+    public static AccountEmail EmailChangedNotice(Email previous) => new(null, previous, null);
+}
+
 public sealed record ImageFormat(string ContentType, string Extension)
 {
     public static readonly ImageFormat Jpeg = new("image/jpeg", ".jpg");

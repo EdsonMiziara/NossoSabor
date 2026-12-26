@@ -16,6 +16,7 @@ public static class RateLimitPolicies
 {
     public const string Login = "login";
     public const string Register = "register";
+    public const string SendEmail = "send-email";
 }
 
 internal static class ApiServiceCollectionExtensions
@@ -80,13 +81,15 @@ internal static class ApiServiceCollectionExtensions
         else ((ClaimsIdentity)token.Identity!).AddClaim(new Claim(Roles.ClaimType, role.Value.ToString()));
     }
 
-    /// <summary>Limita, por IP, as tentativas de login (força bruta) e os cadastros (contas criadas por robôs).</summary>
+    /// <summary>Limita, por IP, as tentativas de login (força bruta), os cadastros (contas criadas por robôs)
+    /// e os pedidos de e-mail (o plano gratuito tem um limite por dia).</summary>
     private static void AddAuthRateLimits(this IServiceCollection services) =>
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.AddPolicy(RateLimitPolicies.Login, context => LimitByIp(context, permits: 5, TimeSpan.FromMinutes(1)));
             options.AddPolicy(RateLimitPolicies.Register, context => LimitByIp(context, permits: 10, TimeSpan.FromHours(1)));
+            options.AddPolicy(RateLimitPolicies.SendEmail, context => LimitByIp(context, permits: 10, TimeSpan.FromHours(1)));
         });
 
     private static RateLimitPartition<string> LimitByIp(HttpContext context, int permits, TimeSpan window) =>

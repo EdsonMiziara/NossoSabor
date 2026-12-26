@@ -69,6 +69,16 @@ param cloudinaryApiSecret string
 @secure()
 param vercelDeployHookUrl string = ''
 
+@description('Chave da API do Resend, para enviar os e-mails de confirmação e de nova senha. Vazia desliga o envio.')
+@secure()
+param resendApiKey string = ''
+
+@description('Remetente dos e-mails, em um domínio verificado no Resend. Obrigatório com a chave.')
+param emailFrom string = ''
+
+@description('Endereço do site, usado nos links dos e-mails. Obrigatório com a chave.')
+param siteUrl string = ''
+
 @description('Nominatim, para achar as coordenadas pelo endereço. Vazio desliga. Regras de uso: https://operations.osmfoundation.org/policies/nominatim/')
 param geocodingBaseUrl string = ''
 
@@ -171,6 +181,9 @@ resource api 'Microsoft.Web/sites@2023-12-01' = {
         { name: 'Storage__Cloudinary__ApiSecret', value: cloudinaryApiSecret }
         { name: 'SitePublishing__DeployHookUrl', value: vercelDeployHookUrl }
         { name: 'Geocoding__BaseUrl', value: geocodingBaseUrl }
+        { name: 'Email__ApiKey', value: resendApiKey }
+        { name: 'Email__From', value: emailFrom }
+        { name: 'Email__SiteUrl', value: siteUrl }
         { name: 'Seed__MigrateOnStartup', value: 'false' } // as migrations são aplicadas à mão (veja o README)
         { name: 'Seed__SuperAdminEmail', value: superAdminEmail }
         { name: 'Seed__DemoData', value: string(seedDemoData) }

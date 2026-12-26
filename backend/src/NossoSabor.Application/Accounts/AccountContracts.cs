@@ -16,10 +16,11 @@ public sealed record AccountListQuery(string? Search = null, UserRole? Role = nu
     public int SafePageSize => Math.Clamp(PageSize, 1, MaxPageSize);
 }
 
-public sealed record AccountDto(Guid Id, string Email, string DisplayName, UserRole Role, bool IsBlocked, DateTime CreatedAt)
+public sealed record AccountDto(
+    Guid Id, string Email, bool EmailConfirmed, string DisplayName, UserRole Role, bool IsBlocked, DateTime CreatedAt)
 {
     public static AccountDto From(User user) =>
-        new(user.Id.Value, user.Email.Value, user.DisplayName, user.Role, user.IsBlocked, user.CreatedAt);
+        new(user.Id.Value, user.Email.Value, user.EmailConfirmed, user.DisplayName, user.Role, user.IsBlocked, user.CreatedAt);
 }
 
 /// <summary>O que o site mostra de um autor. Sem e-mail, porque é público.</summary>
@@ -45,6 +46,9 @@ public interface IAccountQueries
 public static class AccountErrors
 {
     public static readonly Error NotFound = Error.NotFound("account.not_found", "Conta não encontrada.");
+
+    public static readonly Error EmailNotConfirmed =
+        Error.Validation("account.email_not_confirmed", "Esta pessoa ainda não confirmou o e-mail. Peça para ela abrir o link que recebeu.");
 
     public static readonly Error PhotoNotAllowed =
         Error.Validation("profile.photo_not_allowed", "Contas comuns ainda não têm foto.");

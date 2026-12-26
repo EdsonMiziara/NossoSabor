@@ -18,6 +18,8 @@ internal sealed class UserConfiguration : IEntityTypeConfiguration<User>
             .IsRequired();
         builder.HasIndex(u => u.Email).IsUnique();
 
+        builder.Property(u => u.EmailConfirmed).HasDefaultValue(false);
+
         builder.Property(u => u.DisplayName).HasMaxLength(User.DisplayNameMaxLength).IsRequired();
         builder.Property(u => u.PasswordHash).IsRequired();
         builder.Property(u => u.AvatarUrl).HasMaxLength(User.UrlMaxLength);

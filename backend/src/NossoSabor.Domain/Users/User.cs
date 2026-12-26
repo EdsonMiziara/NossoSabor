@@ -42,6 +42,10 @@ public sealed class User : AggregateRoot<UserId>
     }
 
     public Email Email { get; private set; } = null!;
+
+    /// <summary>A pessoa provou que recebe mensagens neste endereço. Não é exigido para entrar.</summary>
+    public bool EmailConfirmed { get; private set; }
+
     public string DisplayName { get; private set; } = null!;
     public string PasswordHash { get; private set; } = null!;
     public string? AvatarUrl { get; private set; }
@@ -68,8 +72,12 @@ public sealed class User : AggregateRoot<UserId>
         Create(email, displayName, passwordHash, UserRole.Member, now);
 
     /// <summary>Autor criado pela configuração do site, nunca pelo cadastro público.</summary>
-    public static User RegisterAuthor(Email email, string displayName, string passwordHash, DateTime now) =>
-        Create(email, displayName, passwordHash, UserRole.Admin, now);
+    public static User RegisterAuthor(Email email, string displayName, string passwordHash, DateTime now)
+    {
+        var author = Create(email, displayName, passwordHash, UserRole.Admin, now);
+        author.ConfirmEmail();
+        return author;
+    }
 
     private static User Create(Email email, string displayName, string passwordHash, UserRole role, DateTime now) =>
         new(UserId.New(), email, Guard.Required(displayName, DisplayNameMaxLength, "displayName"),
@@ -104,16 +112,19 @@ public sealed class User : AggregateRoot<UserId>
 
     public void Unblock() => IsBlocked = false;
 
-    /// <summary>O e-mail é o login: a troca encerra as sessões abertas.</summary>
+    public void ConfirmEmail() => EmailConfirmed = true;
+
+    /// <summary>O e-mail é o login: a troca encerra as sessões abertas. O endereço novo ainda precisa ser confirmado.</summary>
     public void ChangeEmail(Email email)
     {
         Email = email;
+        EmailConfirmed = false;
         EndSessions();
     }
 
     /// <summary>
     /// Só um admin vira superadmin. Uma conta comum pode ter sido criada por outra pessoa com o e-mail do dono do site,
-    /// porque o cadastro não confirma e-mails.
+    /// porque confirmar o e-mail não é obrigatório para entrar.
     /// </summary>
     public void PromoteToSuperAdmin()
     {

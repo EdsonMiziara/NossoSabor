@@ -18,6 +18,19 @@ internal sealed class UserRepository(AppDbContext db) : IUserRepository
     public void Add(User user) => db.Users.Add(user);
 }
 
+internal sealed class EmailLinkRepository(AppDbContext db) : IEmailLinkRepository
+{
+    public Task<EmailLink?> FindAsync(string codeHash, CancellationToken cancellationToken = default) =>
+        db.EmailLinks.FirstOrDefaultAsync(l => l.CodeHash == codeHash, cancellationToken);
+
+    public async Task<IReadOnlyList<EmailLink>> ListByUserAsync(UserId userId, CancellationToken cancellationToken = default) =>
+        await db.EmailLinks.Where(l => l.UserId == userId).ToListAsync(cancellationToken);
+
+    public void Add(EmailLink link) => db.EmailLinks.Add(link);
+
+    public void Remove(IEnumerable<EmailLink> links) => db.EmailLinks.RemoveRange(links);
+}
+
 internal sealed class RestaurantRepository(AppDbContext db) : IRestaurantRepository
 {
     public Task<Restaurant?> GetByIdAsync(RestaurantId id, CancellationToken cancellationToken = default) =>

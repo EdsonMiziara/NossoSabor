@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
+using System.Net.Http.Json;
 
 namespace NossoSabor.IntegrationTests;
 
@@ -16,7 +17,8 @@ public sealed class ExternalServiceStub(Func<SentRequest, HttpResponseMessage> r
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var sent = new SentRequest(
-            request.Method, request.RequestUri!, request.Headers.UserAgent.ToString(), await ReadFormAsync(request.Content, cancellationToken));
+            request.Method, request.RequestUri!, request.Headers.UserAgent.ToString(), await ReadFormAsync(request.Content, cancellationToken),
+            request.Headers.Authorization?.ToString(), request.Content is JsonContent json ? await json.ReadAsStringAsync(cancellationToken) : null);
         _requests.Enqueue(sent);
         return respond(sent);
     }
@@ -32,4 +34,5 @@ public sealed class ExternalServiceStub(Func<SentRequest, HttpResponseMessage> r
     }
 }
 
-public sealed record SentRequest(HttpMethod Method, Uri Url, string UserAgent, IReadOnlyDictionary<string, string> Form);
+public sealed record SentRequest(HttpMethod Method, Uri Url, string UserAgent, IReadOnlyDictionary<string, string> Form,
+    string? Authorization = null, string? Json = null);

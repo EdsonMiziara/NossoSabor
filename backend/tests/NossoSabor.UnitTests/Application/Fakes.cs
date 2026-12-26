@@ -133,7 +133,35 @@ internal sealed class FakeSitePublisher : ISitePublisher
     }
 }
 
+internal sealed class FakeEmailLinkRepository : IEmailLinkRepository
+{
+    public List<EmailLink> Links { get; } = [];
+
+    public Task<EmailLink?> FindAsync(string codeHash, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Links.Find(l => l.CodeHash == codeHash));
+
+    public Task<IReadOnlyList<EmailLink>> ListByUserAsync(UserId userId, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<EmailLink>>(Links.FindAll(l => l.UserId == userId));
+
+    public void Add(EmailLink link) => Links.Add(link);
+
+    public void Remove(IEnumerable<EmailLink> links)
+    {
+        foreach (var link in links.ToList()) Links.Remove(link);
+    }
+}
+
+internal sealed class FakeMailer : IAccountMailer
+{
+    public bool IsEnabled { get; set; }
+    public List<AccountEmail> Sent { get; } = [];
+
+    public void Queue(AccountEmail email) => Sent.Add(email);
+}
+
 internal sealed class FixedClock(DateTimeOffset now) : TimeProvider
 {
-    public override DateTimeOffset GetUtcNow() => now;
+    public DateTimeOffset Now { get; set; } = now;
+
+    public override DateTimeOffset GetUtcNow() => Now;
 }

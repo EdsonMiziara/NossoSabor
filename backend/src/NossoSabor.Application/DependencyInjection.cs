@@ -16,6 +16,8 @@ public static class DependencyInjection
 
         services.AddScoped<SlugGenerator>();
         services.AddScoped<AuthService>();
+        services.AddScoped<EmailLinkIssuer>();
+        services.AddScoped<EmailLinkService>();
         services.AddScoped<AccountService>();
         services.AddScoped<ProfileService>();
         services.AddScoped<RestaurantLocator>();

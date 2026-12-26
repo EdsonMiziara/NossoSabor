@@ -15,6 +15,7 @@ public sealed record ChangeEmailCommand(string CurrentPassword, string NewEmail)
 public sealed record UserDto(
     Guid Id,
     string Email,
+    bool EmailConfirmed,
     string DisplayName,
     string? AvatarUrl,
     UserRole Role,
@@ -25,7 +26,7 @@ public sealed record UserDto(
     string? InstagramUrl)
 {
     public static UserDto From(User user) => new(
-        user.Id.Value, user.Email.Value, user.DisplayName, user.AvatarUrl, user.Role,
+        user.Id.Value, user.Email.Value, user.EmailConfirmed, user.DisplayName, user.AvatarUrl, user.Role,
         user.Title, user.Bio, user.FavoriteCuisine, user.FavoriteDish, user.InstagramUrl);
 }
 
@@ -52,4 +53,16 @@ public static class AuthErrors
 
     public static readonly Error WeakPassword =
         Error.Validation("auth.weak_password", $"A senha deve ter pelo menos {MinPasswordLength} caracteres.");
+
+    public static readonly Error InvalidLink =
+        Error.Validation("auth.invalid_link", "Este link não vale mais. Peça um novo.");
+
+    public static readonly Error EmailJustSent =
+        Error.Conflict("auth.email_just_sent", "O link acabou de ser enviado. Confira também o spam e espere 2 minutos para pedir outro.");
+
+    public static readonly Error EmailUnavailable =
+        Error.Unavailable("auth.email_unavailable", "O envio de e-mails ainda não está disponível no site.");
+
+    internal static bool IsWeak(string? password) =>
+        string.IsNullOrWhiteSpace(password) || password.Length < MinPasswordLength;
 }

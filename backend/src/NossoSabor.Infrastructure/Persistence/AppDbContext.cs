@@ -8,6 +8,7 @@ namespace NossoSabor.Infrastructure.Persistence;
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(options), IUnitOfWork
 {
     public DbSet<User> Users => Set<User>();
+    public DbSet<EmailLink> EmailLinks => Set<EmailLink>();
     public DbSet<Restaurant> Restaurants => Set<Restaurant>();
     public DbSet<Review> Reviews => Set<Review>();
 

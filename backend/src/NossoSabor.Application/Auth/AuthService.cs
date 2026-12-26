@@ -10,6 +10,8 @@ public sealed class AuthService(
     IPasswordHasher passwordHasher,
     ITokenService tokenService,
     ICurrentUser currentUser,
+    EmailLinkIssuer emailLinks,
+    IAccountMailer mailer,
     IUnitOfWork unitOfWork,
     TimeProvider clock)
 {
@@ -17,12 +19,12 @@ public sealed class AuthService(
     public async Task<Result<AuthResult>> RegisterAsync(RegisterCommand command, CancellationToken cancellationToken = default)
     {
         var email = Email.Create(command.Email);
-        if (IsWeak(command.Password)) return AuthErrors.WeakPassword;
+        if (AuthErrors.IsWeak(command.Password)) return AuthErrors.WeakPassword;
         if (await users.ExistsAsync(email, cancellationToken)) return AuthErrors.EmailInUse;
 
         var user = User.Register(email, command.DisplayName, passwordHasher.Hash(command.Password), clock.GetUtcNow().UtcDateTime);
         users.Add(user);
-        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await SaveAndSendLinkAsync(user, EmailLinkPurpose.ConfirmEmail, email, cancellationToken);
         return StartSession(user);
     }
 
@@ -75,14 +77,20 @@ public sealed class AuthService(
         if (!passwordHasher.Verify(user.PasswordHash, command.CurrentPassword))
             return AuthErrors.WrongCurrentPassword;
 
-        if (IsWeak(command.NewPassword)) return AuthErrors.WeakPassword;
+        if (AuthErrors.IsWeak(command.NewPassword)) return AuthErrors.WeakPassword;
 
         user.ChangePasswordHash(passwordHasher.Hash(command.NewPassword));
+        // Quem troca a senha por desconfiar de um acesso indevido não pode deixar valendo um link pedido pelo invasor.
+        await emailLinks.RevokeAsync(user, except: EmailLinkPurpose.ConfirmEmail, cancellationToken);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return StartSession(user);
     }
 
-    /// <summary>Troca o e-mail de login, com a senha como prova, e devolve um token novo para a sessão atual.</summary>
+    /// <summary>
+    /// Troca o e-mail de login, com a senha como prova, e devolve um token novo para a sessão atual. Com o envio de
+    /// e-mails ligado, a troca só acontece quando a pessoa abre o link enviado ao endereço novo: um erro de digitação
+    /// não a deixa sem acesso. Até lá, o usuário devolvido continua com o e-mail antigo.
+    /// </summary>
     public async Task<Result<AuthResult>> ChangeEmailAsync(ChangeEmailCommand command, CancellationToken cancellationToken = default)
     {
         var user = await GetAuthenticatedUserAsync(cancellationToken);
@@ -95,14 +103,26 @@ public sealed class AuthService(
         if (email != user.Email)
         {
             if (await users.ExistsAsync(email, cancellationToken)) return AuthErrors.EmailInUse;
-            user.ChangeEmail(email);
-            await unitOfWork.SaveChangesAsync(cancellationToken);
+            if (mailer.IsEnabled)
+            {
+                await SaveAndSendLinkAsync(user, EmailLinkPurpose.ChangeEmail, email, cancellationToken);
+            }
+            else
+            {
+                user.ChangeEmail(email);
+                await emailLinks.RevokeAsync(user, except: null, cancellationToken);
+                await unitOfWork.SaveChangesAsync(cancellationToken);
+            }
         }
         return StartSession(user);
     }
 
-    private static bool IsWeak(string? password) =>
-        string.IsNullOrWhiteSpace(password) || password.Length < AuthErrors.MinPasswordLength;
+    private async Task SaveAndSendLinkAsync(User user, EmailLinkPurpose purpose, Email to, CancellationToken cancellationToken)
+    {
+        var message = mailer.IsEnabled ? await emailLinks.IssueAsync(user, purpose, to, cancellationToken) : null;
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        if (message is not null) mailer.Queue(message);
+    }
 
     private AuthResult StartSession(User user)
     {

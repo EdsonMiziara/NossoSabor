@@ -18,7 +18,8 @@ public class AuthServiceTests
     {
         _edson = User.Register(Email.Create("edson@nossosabor.dev"), "Edson", _hasher.Hash(Password), DateTime.UtcNow);
         _users.Add(_edson);
-        _sut = new AuthService(_users, _hasher, new FakeTokenService(), _currentUser, _unitOfWork, TimeProvider.System);
+        _sut = new AuthService(_users, _hasher, new FakeTokenService(), _currentUser,
+            new EmailLinkIssuer(new FakeEmailLinkRepository(), TimeProvider.System), new FakeMailer(), _unitOfWork, TimeProvider.System);
     }
 
     [Fact]

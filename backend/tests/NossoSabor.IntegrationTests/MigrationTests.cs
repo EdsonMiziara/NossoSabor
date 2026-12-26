@@ -23,14 +23,23 @@ public sealed class MigrationTests(ApiFactory factory) : IClassFixture<ApiFactor
             VALUES (NEWID(), 'Antigo', 'antigo', 'Resumo', SYSUTCDATETIME(), SYSUTCDATETIME());
             """);
 
+        await db.GetService<IMigrator>().MigrateAsync("RestaurantVisitTypeAddedByAndJointReview");
+        await db.Database.ExecuteSqlRawAsync("""
+            INSERT INTO Users (Id, Email, DisplayName, PasswordHash, CreatedAt)
+            VALUES (NEWID(), 'comum@exemplo.com', 'Comum', 'hash', SYSUTCDATETIME());
+            """);
+
         await db.Database.MigrateAsync();
 
         var restaurant = await db.Restaurants.SingleAsync();
         Assert.Equal("Antigo", restaurant.Name);
         Assert.Null(restaurant.Coordinates);
         Assert.Equal((null, null, null), (restaurant.VisitType, restaurant.AddedById, restaurant.JointReview));
-        var author = await db.Users.SingleAsync();
+        var author = await db.Users.SingleAsync(u => u.DisplayName == "Antigo");
         Assert.Equal(("Antigo", UserRole.Admin, false), (author.DisplayName, author.Role, author.IsBlocked));
+        // Os autores de antes não precisam confirmar; quem se cadastrou sozinho, sim.
+        Assert.True(author.EmailConfirmed);
+        Assert.False((await db.Users.SingleAsync(u => u.DisplayName == "Comum")).EmailConfirmed);
     }
 
     [Fact]
