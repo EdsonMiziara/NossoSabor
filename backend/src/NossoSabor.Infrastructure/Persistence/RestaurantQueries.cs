@@ -130,15 +130,16 @@ internal sealed class RestaurantQueries(AppDbContext db) : IRestaurantQueries
             .FirstOrDefaultAsync(predicate, cancellationToken);
         if (restaurant is null) return null;
 
-        var authorIds = restaurant.Reviews.Select(r => r.AuthorId).Distinct().ToList();
-        var authors = await db.Users.AsNoTracking()
-            .Where(u => authorIds.Contains(u.Id))
+        var userIds = restaurant.Reviews.Select(r => r.AuthorId).ToHashSet();
+        if (restaurant.AddedById is { } addedById) userIds.Add(addedById);
+        var users = await db.Users.AsNoTracking()
+            .Where(u => userIds.Contains(u.Id))
             .ToDictionaryAsync(u => u.Id, cancellationToken);
 
         var reviews = restaurant.Reviews
             .OrderBy(r => r.CreatedAt)
             .Select(r => new ReviewDto(
-                r.Id.Value, r.AuthorId.Value, authors[r.AuthorId].DisplayName, authors[r.AuthorId].AvatarUrl, authors[r.AuthorId].Title,
+                r.Id.Value, r.AuthorId.Value, users[r.AuthorId].DisplayName, users[r.AuthorId].AvatarUrl, users[r.AuthorId].Title,
                 r.Rating.Value, r.Food?.Value, r.Service?.Value, r.Ambience?.Value, r.Value?.Value,
                 r.Comment, r.HighlightDish, r.CreatedAt, r.UpdatedAt))
             .ToList();
@@ -146,8 +147,10 @@ internal sealed class RestaurantQueries(AppDbContext db) : IRestaurantQueries
         return new RestaurantDetailDto(
             restaurant.Id.Value, restaurant.Slug.Value, restaurant.Name, restaurant.Summary, restaurant.Cuisine,
             restaurant.City, restaurant.Address, (int?)restaurant.PriceLevel, restaurant.CoverImageUrl,
-            restaurant.InstagramUrl, restaurant.MapsUrl, restaurant.VisitedOn,
-            restaurant.Coordinates?.Latitude, restaurant.Coordinates?.Longitude, restaurant.AverageRating, reviews,
+            restaurant.InstagramUrl, restaurant.MapsUrl, restaurant.VisitedOn, restaurant.VisitType,
+            restaurant.AddedById is { } id ? users[id].DisplayName : null,
+            restaurant.Coordinates?.Latitude, restaurant.Coordinates?.Longitude, restaurant.AverageRating,
+            restaurant.JointReview, reviews,
             restaurant.CreatedAt, restaurant.UpdatedAt);
     }
 

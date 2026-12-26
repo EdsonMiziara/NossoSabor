@@ -27,7 +27,7 @@ NossoSabor.Api              → Controllers finos, JWT, rate limit, ProblemDetai
 
 | Conceito | Tipo | Regras |
 |---|---|---|
-| `Restaurant` | Raiz de agregado | Nome e resumo obrigatórios, URL válida, visita não pode ser no futuro |
+| `Restaurant` | Raiz de agregado | Nome e resumo obrigatórios, URL válida, visita não pode ser no futuro. Guarda quem adicionou, se foi visita ou delivery e a avaliação conjunta, que não conta na média |
 | `Review` | Entidade dentro do agregado | **Uma avaliação por autor por restaurante** (criar de novo atualiza a existente) |
 | `Score` | Value object | De 0,5 a 5, em passos de 0,5 (meia estrela) |
 | `Slug` | Value object | Gerado do nome sem acentos (`Pão & Café` → `pao-cafe`), único via `SlugGenerator` |
@@ -77,6 +77,7 @@ início em que o site ainda não tem um. Depois disso a configuração não muda
 | `POST` `PUT` | `/api/restaurants[/{id}]` | moderador |
 | `DELETE` | `/api/restaurants/{id}` | admin |
 | `PUT` `DELETE` | `/api/restaurants/{id}/reviews/me` | admin |
+| `PUT` | `/api/restaurants/{id}/reviews/joint` (avaliação dos dois; sem texto, remove) | admin |
 | `POST` | `/api/uploads/images` | moderador |
 | `GET` | `/api/stats` · `/health` | – |
 

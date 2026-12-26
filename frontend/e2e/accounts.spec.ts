@@ -66,6 +66,7 @@ for (const [role, path] of [
   ['member', '/painel'],
   ['member', `/painel/restaurantes/${cafe.slug}/editar`],
   ['moderator', `/painel/restaurantes/${cafe.slug}/avaliar`],
+  ['moderator', `/painel/restaurantes/${cafe.slug}/avaliacao-conjunta`],
   ['moderator', '/painel/permissoes'],
   ['admin', '/painel/permissoes'],
 ]) {

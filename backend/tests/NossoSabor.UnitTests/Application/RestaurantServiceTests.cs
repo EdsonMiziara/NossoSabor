@@ -12,7 +12,7 @@ public class RestaurantServiceTests
     private readonly FakeGeocoder _geocoder = new();
     private readonly FakeSitePublisher _publisher = new();
     private readonly FakeUnitOfWork _unitOfWork = new();
-    private readonly FakeCurrentUser _currentUser = new();
+    private readonly FakeCurrentUser _currentUser = new() { Id = UserId.New() };
     private readonly FixedClock _clock = new(new DateTimeOffset(2026, 10, 25, 12, 0, 0, TimeSpan.Zero));
     private readonly RestaurantService _restaurants;
     private readonly ReviewService _reviews;
@@ -21,7 +21,7 @@ public class RestaurantServiceTests
     {
         var queries = new FakeRestaurantQueries(_repository);
         _restaurants = new RestaurantService(_repository, queries, new SlugGenerator(_repository),
-            new RestaurantLocator(_geocoder), _storage, _publisher, _unitOfWork, _clock);
+            new RestaurantLocator(_geocoder), _currentUser, _storage, _publisher, _unitOfWork, _clock);
         _reviews = new ReviewService(_repository, queries, _currentUser, _publisher, _unitOfWork, _clock);
     }
 
@@ -36,6 +36,50 @@ public class RestaurantServiceTests
 
         Assert.Equal("cobbos-cafe-2", second.Value.Slug);
         Assert.Equal(2, _unitOfWork.Saves);
+    }
+
+    [Fact]
+    public async Task Create_RegistraQuemAdicionou()
+    {
+        await _restaurants.CreateAsync(Command());
+
+        Assert.Equal(_currentUser.Id, _repository.Restaurants[0].AddedById);
+    }
+
+    [Fact]
+    public async Task Create_SemLogin_RetornaNaoAutenticado()
+    {
+        _currentUser.Id = null;
+
+        var result = await _restaurants.CreateAsync(Command());
+
+        Assert.Equal(AuthErrors.NotAuthenticated, result.Error);
+        Assert.Empty(_repository.Restaurants);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Update_RestauranteSemQuemAdicionou_SoRegistraQuandoAPessoaAssume(bool addedByMe)
+    {
+        var old = Restaurant.Create(new RestaurantDetails("Antigo", "Resumo"), Slug.Parse("antigo"), DateTime.UnixEpoch);
+        _repository.Add(old);
+
+        await _restaurants.UpdateAsync(old.Id.Value, Command() with { AddedByMe = addedByMe });
+
+        Assert.Equal(addedByMe ? _currentUser.Id : null, old.AddedById);
+    }
+
+    [Fact]
+    public async Task Update_PorOutraPessoa_MantemQuemAdicionou()
+    {
+        var creator = _currentUser.Id;
+        var created = await _restaurants.CreateAsync(Command());
+        _currentUser.Id = UserId.New();
+
+        await _restaurants.UpdateAsync(created.Value.Id, Command() with { AddedByMe = true });
+
+        Assert.Equal(creator, _repository.Restaurants[0].AddedById);
     }
 
     [Fact]
@@ -73,6 +117,7 @@ public class RestaurantServiceTests
     public async Task SaveMyReview_SemLogin_RetornaNaoAutenticado()
     {
         var created = await _restaurants.CreateAsync(Command());
+        _currentUser.Id = null;
 
         var result = await _reviews.SaveMyReviewAsync(created.Value.Id, new SaveReviewCommand(4, null, null, null, null, null, null));
 
@@ -83,7 +128,6 @@ public class RestaurantServiceTests
     public async Task DeleteMyReview_SemAvaliacao_RetornaReviewNotFound()
     {
         var created = await _restaurants.CreateAsync(Command());
-        _currentUser.Id = UserId.New();
 
         var result = await _reviews.DeleteMyReviewAsync(created.Value.Id);
 
@@ -93,8 +137,6 @@ public class RestaurantServiceTests
     [Fact]
     public async Task CadaGravacao_PedeParaRefazerOSite()
     {
-        _currentUser.Id = UserId.New();
-
         var id = (await _restaurants.CreateAsync(Command())).Value.Id;
         await _restaurants.UpdateAsync(id, Command());
         await _reviews.SaveMyReviewAsync(id, new SaveReviewCommand(4, null, null, null, null, null, null));

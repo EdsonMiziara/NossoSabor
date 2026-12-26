@@ -251,6 +251,7 @@ public sealed class AccountsApiTests(ApiFactory factory) : IClassFixture<ApiFact
         await AssertAllowedAsync(author, client.DeleteAsync(restaurant));
         await AssertAllowedAsync(author, client.PutAsJsonAsync($"{restaurant}/reviews/me", review));
         await AssertAllowedAsync(author, client.DeleteAsync($"{restaurant}/reviews/me"));
+        await AssertAllowedAsync(author, client.PutAsJsonAsync($"{restaurant}/reviews/joint", new SaveJointReviewCommand("Oi")));
     }
 
     private static async Task AssertAllowedAsync(bool allowed, Task<HttpResponseMessage> request)

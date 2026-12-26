@@ -37,6 +37,9 @@ export const sampleRestaurants = [
     instagramUrl: 'https://instagram.com/exemplo',
     mapsUrl: 'https://maps.google.com/?q=-19.7472,-47.9392',
     visitedOn: '2026-10-01',
+    visitType: 'inPerson',
+    addedByName: 'Ana',
+    jointReview: 'Virou o nosso café de domingo.',
     latitude: -19.7472,
     longitude: -47.9392,
     averageRating: 4.3,
@@ -65,6 +68,9 @@ export const sampleRestaurants = [
     instagramUrl: null,
     mapsUrl: null,
     visitedOn: '2026-09-12',
+    visitType: 'delivery',
+    addedByName: 'Beto',
+    jointReview: null,
     latitude: -19.752,
     longitude: -47.931,
     averageRating: 3.5,
@@ -83,6 +89,9 @@ export const sampleRestaurants = [
     instagramUrl: null,
     mapsUrl: null,
     visitedOn: null,
+    visitType: null,
+    addedByName: null,
+    jointReview: null,
     latitude: null,
     longitude: null,
     averageRating: null,
@@ -94,10 +103,12 @@ export const sampleRestaurants = [
   updatedAt: '2026-10-02T12:00:00Z',
 }));
 
-const summaries = sampleRestaurants.map(({ reviews, ...summary }) => ({
-  ...summary,
-  reviewCount: reviews.length,
-}));
+const summaries = sampleRestaurants.map(
+  ({ reviews, visitType, addedByName, jointReview, ...summary }) => ({
+    ...summary,
+    reviewCount: reviews.length,
+  }),
+);
 
 const stats = {
   restaurantCount: 3,

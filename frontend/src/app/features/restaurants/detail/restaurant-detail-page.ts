@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { RestaurantsApi } from '../../../core/api/restaurants-api';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { PageMetaStrategy } from '../../../core/seo/page-meta';
-import { REVIEW_CRITERIA, RestaurantDetail, Review } from '../../../core/models';
+import { REVIEW_CRITERIA, RestaurantDetail, Review, VISIT_TYPES } from '../../../core/models';
 import { ImageUrlPipe, PriceLevelPipe, RatingLabelPipe, RatingPipe } from '../../../shared/pipes';
 import { EmptyState } from '../../../shared/ui/empty-state/empty-state';
 import { StarRating } from '../../../shared/ui/star-rating/star-rating';
@@ -41,6 +41,11 @@ export class RestaurantDetailPage {
     this.api.urls.bySlug(this.slug()),
   );
   protected readonly criteria = REVIEW_CRITERIA;
+
+  protected readonly visitType = computed(() => {
+    const type = safeValue(this.restaurant)?.visitType;
+    return VISIT_TYPES.find(({ value }) => value === type);
+  });
 
   protected readonly notFound = computed(() => {
     const error = this.restaurant.error();

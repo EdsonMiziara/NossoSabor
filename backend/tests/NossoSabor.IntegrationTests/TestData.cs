@@ -10,7 +10,7 @@ namespace NossoSabor.IntegrationTests;
 /// <summary>Dados e passos repetidos nos testes da API.</summary>
 internal static class TestData
 {
-    /// <summary>A API escreve os papéis como texto ("superAdmin").</summary>
+    /// <summary>A API escreve os enums como texto ("inPerson").</summary>
     public static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) },
@@ -26,7 +26,7 @@ internal static class TestData
     {
         var response = await author.PostAsJsonAsync("/api/restaurants", command);
         response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<RestaurantDetailDto>())!;
+        return (await response.Content.ReadFromJsonAsync<RestaurantDetailDto>(Json))!;
     }
 
     public static async Task<HttpResponseMessage> UploadAsync(this HttpClient client, byte[] bytes)

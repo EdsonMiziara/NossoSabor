@@ -1,4 +1,4 @@
-import { cafe, expect, mockApi, SAMPLE_API_URL, session, signIn, test } from './fixtures';
+import { cafe, expect, festa, mockApi, SAMPLE_API_URL, session, signIn, test } from './fixtures';
 
 const EDIT_PATH = `/painel/restaurantes/${cafe.slug}/editar`;
 
@@ -48,6 +48,52 @@ test('editar devolve à API as coordenadas recebidas', async ({ page }) => {
     latitude: cafe.latitude,
     longitude: cafe.longitude,
   });
+});
+
+test('editar informa delivery e assume um restaurante sem quem adicionou', async ({ page }) => {
+  await page.goto(`/painel/restaurantes/${festa.slug}/editar`);
+  await expect(page.getByLabel('Nome *')).toHaveValue(festa.name);
+  await page.getByRole('button', { name: 'Delivery' }).click();
+  await page.getByLabel('Fui eu que adicionei este restaurante').check();
+
+  const update = page.waitForRequest((request) => request.method() === 'PUT');
+  await page.getByRole('button', { name: 'Salvar alterações' }).click();
+
+  expect((await update).postDataJSON()).toMatchObject({ visitType: 'delivery', addedByMe: true });
+});
+
+test('não oferece assumir um restaurante que já tem quem adicionou', async ({ page }) => {
+  await page.goto(EDIT_PATH);
+  await expect(page.getByLabel('Nome *')).toHaveValue(cafe.name);
+  await expect(page.getByRole('button', { name: 'Visitado' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(page.getByLabel('Fui eu que adicionei este restaurante')).toHaveCount(0);
+});
+
+test('escrever e excluir a avaliação dos dois', async ({ page }) => {
+  const url = `${SAMPLE_API_URL}/api/restaurants/${cafe.id}/reviews/joint`;
+  await page.route(url, (route) => route.fulfill({ json: cafe }));
+  await page.goto(`/restaurantes/${cafe.slug}`);
+  await page.getByRole('link', { name: 'Editar avaliação dos dois' }).click();
+  await expect(page.getByLabel('Texto')).toHaveValue(cafe.jointReview!);
+
+  await page.getByLabel('Texto').fill('  ');
+  await page.getByRole('button', { name: 'Publicar avaliação' }).click();
+  await expect(page.getByText('Escreva a avaliação')).toBeVisible();
+
+  await page.getByLabel('Texto').fill(' Voltaremos. ');
+  const save = page.waitForRequest(url);
+  await page.getByRole('button', { name: 'Publicar avaliação' }).click();
+  expect((await save).postDataJSON()).toEqual({ text: 'Voltaremos.' });
+  await expect(page).toHaveURL(`/restaurantes/${cafe.slug}`);
+
+  await page.getByRole('link', { name: 'Editar avaliação dos dois' }).click();
+  page.once('dialog', (dialog) => dialog.accept());
+  const remove = page.waitForRequest(url);
+  await page.getByRole('button', { name: 'Excluir avaliação' }).click();
+  expect((await remove).postDataJSON()).toEqual({ text: null });
 });
 
 test('a foto é enviada menor e sem a localização', async ({ page }) => {

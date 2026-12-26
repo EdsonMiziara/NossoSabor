@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 using NossoSabor.Domain.Restaurants;
+using NossoSabor.Domain.Users;
 
 namespace NossoSabor.Infrastructure.Persistence.Configurations;
 
@@ -26,6 +27,15 @@ internal sealed class RestaurantConfiguration : IEntityTypeConfiguration<Restaur
         builder.Property(r => r.CoverImageUrl).HasMaxLength(Restaurant.UrlMaxLength);
         builder.Property(r => r.InstagramUrl).HasMaxLength(Restaurant.UrlMaxLength);
         builder.Property(r => r.MapsUrl).HasMaxLength(Restaurant.UrlMaxLength);
+
+        builder.Property(r => r.JointReview).HasMaxLength(Restaurant.JointReviewMaxLength);
+        builder.Property(r => r.VisitType).HasConversion<string>().HasMaxLength(20);
+
+        builder.Property(r => r.AddedById).HasConversion(id => id!.Value.Value, value => new UserId(value));
+        builder.HasOne<User>()
+            .WithMany()
+            .HasForeignKey(r => r.AddedById)
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.ComplexProperty(r => r.Coordinates, coordinates =>
         {

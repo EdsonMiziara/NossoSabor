@@ -13,6 +13,19 @@
   }
 }
 
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+
+  input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--primary);
+  }
+}
+
 .segmented {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -20,6 +33,10 @@
   border: 1.5px solid var(--line);
   border-radius: var(--radius-sm);
   background: var(--bg-elevated);
+
+  &.two {
+    grid-template-columns: repeat(2, 1fr);
+  }
 
   button {
     min-height: 36px;

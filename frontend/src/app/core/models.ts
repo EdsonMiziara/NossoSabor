@@ -67,6 +67,9 @@ export interface Coordinates {
 
 export type PriceLevel = 1 | 2 | 3 | 4;
 
+/** Vale para o restaurante, porque os autores sempre vão ou pedem juntos. */
+export type VisitType = 'inPerson' | 'delivery';
+
 export interface RestaurantSummary extends Coordinates {
   id: string;
   slug: string;
@@ -102,6 +105,10 @@ export interface RestaurantDetail extends Omit<RestaurantSummary, 'reviewCount'>
   address: string | null;
   instagramUrl: string | null;
   mapsUrl: string | null;
+  visitType: VisitType | null;
+  addedByName: string | null;
+  /** O que os autores escreveram juntos. Não tem nota. */
+  jointReview: string | null;
   reviews: Review[];
   createdAt: string;
   updatedAt: string;
@@ -136,6 +143,9 @@ export interface SaveRestaurantRequest extends Coordinates {
   instagramUrl: string | null;
   mapsUrl: string | null;
   visitedOn: string | null;
+  visitType: VisitType | null;
+  /** Assume um restaurante que ainda não tem quem adicionou. */
+  addedByMe: boolean;
 }
 
 export interface SaveReviewRequest {
@@ -156,6 +166,17 @@ export interface Stats {
   favoriteCuisine: string | null;
   cities: string[];
 }
+
+/** Como os autores provaram a comida. */
+export const VISIT_TYPES = [
+  { value: 'inPerson', label: 'Visitado', icon: 'storefront', dateLabel: 'Visitamos em' },
+  { value: 'delivery', label: 'Delivery', icon: 'delivery_dining', dateLabel: 'Pedimos em' },
+] as const satisfies readonly {
+  value: VisitType;
+  label: string;
+  icon: string;
+  dateLabel: string;
+}[];
 
 /** Critérios opcionais de uma avaliação, na ordem de exibição. */
 export const REVIEW_CRITERIA = [

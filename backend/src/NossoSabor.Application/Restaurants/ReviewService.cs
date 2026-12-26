@@ -6,7 +6,7 @@ using NossoSabor.Domain.Restaurants;
 
 namespace NossoSabor.Application.Restaurants;
 
-/// <summary>Casos de uso da avaliação do autor logado.</summary>
+/// <summary>Casos de uso da avaliação do autor logado e da avaliação conjunta.</summary>
 public sealed class ReviewService(
     IRestaurantRepository restaurants,
     IRestaurantQueries queries,
@@ -42,6 +42,19 @@ public sealed class ReviewService(
         await sitePublisher.RequestRebuildAsync();
 
         return Result.Success();
+    }
+
+    /// <summary>Qualquer um dos autores escreve pelos dois.</summary>
+    public async Task<Result<RestaurantDetailDto>> SaveJointReviewAsync(Guid restaurantId, SaveJointReviewCommand command, CancellationToken cancellationToken = default)
+    {
+        var restaurant = await restaurants.GetByIdAsync(new RestaurantId(restaurantId), cancellationToken);
+        if (restaurant is null) return RestaurantErrors.NotFound;
+
+        restaurant.WriteJointReview(command.Text, clock.GetUtcNow().UtcDateTime);
+        await unitOfWork.SaveChangesAsync(cancellationToken);
+        await sitePublisher.RequestRebuildAsync();
+
+        return await queries.GetByIdAsync(restaurantId, cancellationToken) is { } detail ? detail : RestaurantErrors.NotFound;
     }
 
     private static ReviewContent ToContent(SaveReviewCommand c) => new(

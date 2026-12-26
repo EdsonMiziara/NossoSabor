@@ -28,6 +28,7 @@ public sealed class MigrationTests(ApiFactory factory) : IClassFixture<ApiFactor
         var restaurant = await db.Restaurants.SingleAsync();
         Assert.Equal("Antigo", restaurant.Name);
         Assert.Null(restaurant.Coordinates);
+        Assert.Equal((null, null, null), (restaurant.VisitType, restaurant.AddedById, restaurant.JointReview));
         var author = await db.Users.SingleAsync();
         Assert.Equal(("Antigo", UserRole.Admin, false), (author.DisplayName, author.Role, author.IsBlocked));
     }

@@ -44,6 +44,35 @@ public class RestaurantTests
             NewRestaurant(new RestaurantDetails("Nome", "Resumo", InstagramUrl: "javascript:alert(1)")));
 
     [Fact]
+    public void Create_ComTipoDeVisitaInexistente_LancaDomainException()
+    {
+        var ex = Assert.Throws<DomainException>(() => NewRestaurant(new RestaurantDetails("Nome", "Resumo", VisitType: (VisitType)99)));
+        Assert.Equal("visitType.invalid", ex.Code);
+    }
+
+    [Fact]
+    public void WriteJointReview_NaoMudaAMediaDasNotas()
+    {
+        var restaurant = NewRestaurant();
+        restaurant.ReviewBy(Ele, Rating(4), Now);
+
+        restaurant.WriteJointReview("  Voltaremos juntos. ", Now);
+
+        Assert.Equal(("Voltaremos juntos.", 4m), (restaurant.JointReview, restaurant.AverageRating));
+    }
+
+    [Fact]
+    public void WriteJointReview_SemTexto_RemoveAAvaliacao()
+    {
+        var restaurant = NewRestaurant();
+        restaurant.WriteJointReview("Voltaremos juntos.", Now);
+
+        restaurant.WriteJointReview(" ", Now);
+
+        Assert.Null(restaurant.JointReview);
+    }
+
+    [Fact]
     public void ReviewBy_DoisAutores_CalculaMedia()
     {
         var restaurant = NewRestaurant();

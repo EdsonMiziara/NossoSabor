@@ -8,7 +8,12 @@ import {
   input,
   signal,
 } from '@angular/core';
-import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FormControl,
+  NonNullableFormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { problemMessage } from '../../../core/api/problem';
@@ -18,6 +23,8 @@ import {
   PriceLevel,
   RestaurantDetail,
   SaveRestaurantRequest,
+  VISIT_TYPES,
+  VisitType,
 } from '../../../core/models';
 import { AuthStore } from '../../../core/auth/auth-store';
 import { ToastService } from '../../../core/toast/toast-service';
@@ -50,6 +57,7 @@ export class RestaurantFormPage {
   protected readonly saving = signal(false);
   protected readonly today = new Date().toISOString().slice(0, 10);
   protected readonly priceLevels: PriceLevel[] = [1, 2, 3, 4];
+  protected readonly visitTypes = VISIT_TYPES;
 
   protected readonly existing = httpResource<RestaurantDetail>(() => {
     const slug = this.slug();
@@ -71,6 +79,8 @@ export class RestaurantFormPage {
     coordinates: ['', coordinatesValidator],
     priceLevel: this.fb.control<PriceLevel | null>(null),
     visitedOn: [''],
+    visitType: this.fb.control<VisitType | null>(null),
+    addedByMe: false,
     coverImageUrl: this.fb.control<string | null>(null),
     instagramUrl: ['', Validators.pattern(URL_PATTERN)],
     mapsUrl: ['', Validators.pattern(URL_PATTERN)],
@@ -89,6 +99,7 @@ export class RestaurantFormPage {
         coordinates: formatCoordinates(r),
         priceLevel: r.priceLevel,
         visitedOn: r.visitedOn ?? '',
+        visitType: r.visitType,
         coverImageUrl: r.coverImageUrl,
         instagramUrl: r.instagramUrl ?? '',
         mapsUrl: r.mapsUrl ?? '',
@@ -96,9 +107,9 @@ export class RestaurantFormPage {
     });
   }
 
-  protected togglePrice(level: PriceLevel): void {
-    const control = this.form.controls.priceLevel;
-    control.setValue(control.value === level ? null : level);
+  /** Clicar na opção já marcada desmarca. */
+  protected toggle<T>(control: FormControl<T | null>, value: T): void {
+    control.setValue(control.value === value ? null : value);
     control.markAsDirty();
   }
 
@@ -168,6 +179,8 @@ export class RestaurantFormPage {
       ...(parseCoordinates(v.coordinates) ?? NO_COORDINATES),
       priceLevel: v.priceLevel,
       visitedOn: orNull(v.visitedOn),
+      visitType: v.visitType,
+      addedByMe: v.addedByMe,
       coverImageUrl: v.coverImageUrl,
       instagramUrl: orNull(v.instagramUrl),
       mapsUrl: orNull(v.mapsUrl),

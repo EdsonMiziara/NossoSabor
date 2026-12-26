@@ -70,7 +70,7 @@
                 type="button"
                 [class.active]="form.controls.priceLevel.value === level"
                 [attr.aria-pressed]="form.controls.priceLevel.value === level"
-                (click)="togglePrice(level)"
+                (click)="toggle(form.controls.priceLevel, level)"
               >
                 {{ '$'.repeat(level) }}
               </button>
@@ -88,7 +88,7 @@
           }
         </div>
         <div class="field">
-          <label for="visitedOn">Data da visita</label>
+          <label for="visitedOn">Data da visita ou do pedido</label>
           <input
             id="visitedOn"
             type="date"
@@ -96,6 +96,21 @@
             formControlName="visitedOn"
             [max]="today"
           />
+        </div>
+        <div class="field">
+          <span class="label" id="visit-type-label">Visitado ou delivery?</span>
+          <div class="segmented two" role="group" aria-labelledby="visit-type-label">
+            @for (type of visitTypes; track type.value) {
+              <button
+                type="button"
+                [class.active]="form.controls.visitType.value === type.value"
+                [attr.aria-pressed]="form.controls.visitType.value === type.value"
+                (click)="toggle(form.controls.visitType, type.value)"
+              >
+                {{ type.label }}
+              </button>
+            }
+          </div>
         </div>
       </div>
 
@@ -160,6 +175,13 @@
           }
         </div>
       </div>
+
+      @if (safeValue(existing)?.addedByName === null) {
+        <label class="check">
+          <input type="checkbox" formControlName="addedByMe" />
+          Fui eu que adicionei este restaurante
+        </label>
+      }
 
       <div class="form-actions">
         <a routerLink="/painel" class="btn btn-ghost">Cancelar</a>

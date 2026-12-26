@@ -31,6 +31,13 @@ export const ADMIN_ROUTES: Routes = [
     loadComponent: () => import('./review-form/review-form-page').then((m) => m.ReviewFormPage),
   },
   {
+    path: 'restaurantes/:slug/avaliacao-conjunta',
+    title: `Avaliação dos dois · ${TITLE}`,
+    canActivate: [permissionGuard('canPublish')],
+    loadComponent: () =>
+      import('./joint-review-form/joint-review-form-page').then((m) => m.JointReviewFormPage),
+  },
+  {
     path: 'permissoes',
     title: `Contas e permissões · ${TITLE}`,
     canActivate: [permissionGuard('canManageAccounts')],

@@ -149,6 +149,30 @@ test('mostra as duas opiniões lado a lado no computador e empilhadas no celular
   else expect(second!.y).toBe(first!.y);
 });
 
+test('mostra a média, a avaliação dos dois, o tipo de visita e quem adicionou', async ({
+  page,
+}) => {
+  await page.goto(CAFE_PATH);
+  for (const text of [
+    'Nota do casal',
+    'Média das 2 notas',
+    'Virou o nosso café de domingo.',
+    'Visitamos em',
+    'Adicionado por Ana',
+  ]) {
+    await expect(page.getByText(text)).toBeVisible();
+  }
+
+  await page.goto(`/restaurantes/${lanche.slug}`);
+  for (const text of ['Nota de Ana', 'Pedimos em', 'Adicionado por Beto']) {
+    await expect(page.getByText(text)).toBeVisible();
+  }
+  await expect(page.getByText('Avaliação dos dois')).toHaveCount(0);
+
+  await page.goto(`/restaurantes/${festa.slug}`);
+  await expect(page.getByText('Adicionado por')).toHaveCount(0);
+});
+
 test('uma opinião sozinha ocupa toda a largura', async ({ page }) => {
   await page.goto(`/restaurantes/${lanche.slug}`);
   const review = await page.locator('.review').boundingBox();

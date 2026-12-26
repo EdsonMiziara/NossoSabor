@@ -46,8 +46,8 @@ internal sealed class FakeRestaurantQueries(FakeRestaurantRepository repository)
     public Task<RestaurantDetailDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default) =>
         Task.FromResult(repository.Restaurants.Find(r => r.Id.Value == id) is { } r
             ? new RestaurantDetailDto(r.Id.Value, r.Slug.Value, r.Name, r.Summary, r.Cuisine, r.City, r.Address,
-                (int?)r.PriceLevel, r.CoverImageUrl, r.InstagramUrl, r.MapsUrl, r.VisitedOn,
-                r.Coordinates?.Latitude, r.Coordinates?.Longitude, r.AverageRating, [],
+                (int?)r.PriceLevel, r.CoverImageUrl, r.InstagramUrl, r.MapsUrl, r.VisitedOn, r.VisitType, r.AddedById?.ToString(),
+                r.Coordinates?.Latitude, r.Coordinates?.Longitude, r.AverageRating, r.JointReview, [],
                 r.CreatedAt, r.UpdatedAt)
             : null);
 

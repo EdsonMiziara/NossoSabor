@@ -28,6 +28,9 @@ namespace NossoSabor.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("AddedById")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Address")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -50,6 +53,10 @@ namespace NossoSabor.Infrastructure.Persistence.Migrations
                     b.Property<string>("InstagramUrl")
                         .HasMaxLength(1024)
                         .HasColumnType("nvarchar(1024)");
+
+                    b.Property<string>("JointReview")
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
 
                     b.Property<string>("MapsUrl")
                         .HasMaxLength(1024)
@@ -76,6 +83,10 @@ namespace NossoSabor.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<string>("VisitType")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
                     b.Property<DateOnly?>("VisitedOn")
                         .HasColumnType("date");
 
@@ -93,6 +104,8 @@ namespace NossoSabor.Infrastructure.Persistence.Migrations
                         });
 
                     b.HasKey("Id");
+
+                    b.HasIndex("AddedById");
 
                     b.HasIndex("Slug")
                         .IsUnique();
@@ -248,6 +261,14 @@ namespace NossoSabor.Infrastructure.Persistence.Migrations
                         .HasFilter("[Role] = 'SuperAdmin'");
 
                     b.ToTable("Users", (string)null);
+                });
+
+            modelBuilder.Entity("NossoSabor.Domain.Restaurants.Restaurant", b =>
+                {
+                    b.HasOne("NossoSabor.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("AddedById")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("NossoSabor.Domain.Restaurants.Review", b =>

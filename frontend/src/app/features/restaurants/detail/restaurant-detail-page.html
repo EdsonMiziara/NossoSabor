@@ -71,6 +71,15 @@
         </div>
       </header>
 
+      @if (r.jointReview) {
+        <section class="joint card" aria-labelledby="joint-title">
+          <h3 id="joint-title">
+            <span class="icon" aria-hidden="true">favorite</span> Avaliação dos dois
+          </h3>
+          <blockquote>{{ r.jointReview }}</blockquote>
+        </section>
+      }
+
       @if (r.reviews.length) {
         <div class="reviews">
           @for (review of r.reviews; track review.id) {
@@ -127,11 +136,11 @@
             </div>
           }
         </div>
-      } @else {
+      } @else if (!r.jointReview) {
         <app-empty-state
           icon="hourglass_top"
           title="Avaliação em preparo"
-          description="Já visitamos, mas ainda estamos escrevendo o que achamos."
+          description="Já provamos, mas ainda estamos escrevendo o que achamos."
         />
       }
     </article>
@@ -140,7 +149,9 @@
     <aside class="sidebar">
       <div class="card info">
         <div class="overall">
-          <span class="label">Nota do casal</span>
+          <span class="label">{{
+            r.reviews.length === 1 ? 'Nota de ' + r.reviews[0].authorName : 'Nota do casal'
+          }}</span>
           <span class="value">{{ r.averageRating | rating }}</span>
           <app-star-rating [value]="r.averageRating" size="lg" />
           @if (r.averageRating != null) {
@@ -148,12 +159,21 @@
               r.averageRating | ratingLabel
             }}</a>
           }
+          @if (r.reviews.length > 1) {
+            <small class="muted">Média das {{ r.reviews.length }} notas</small>
+          }
         </div>
 
         <ul class="facts">
+          @if (visitType(); as type) {
+            <li>
+              <span class="icon" aria-hidden="true">{{ type.icon }}</span> {{ type.label }}
+            </li>
+          }
           @if (r.visitedOn) {
             <li>
-              <span class="icon" aria-hidden="true">calendar_month</span> Visitamos em
+              <span class="icon" aria-hidden="true">calendar_month</span>
+              {{ visitType()?.dateLabel ?? 'Visitamos em' }}
               {{ r.visitedOn | date: "MMMM 'de' y" }}
             </li>
           }
@@ -164,6 +184,12 @@
             <li>
               <span class="icon" aria-hidden="true">payments</span> Faixa de preço
               {{ r.priceLevel | priceLevel }}
+            </li>
+          }
+          @if (r.addedByName) {
+            <li>
+              <span class="icon" aria-hidden="true">edit_note</span> Adicionado por
+              {{ r.addedByName }}
             </li>
           }
         </ul>
@@ -189,6 +215,13 @@
             <a class="btn btn-sm" [routerLink]="['/painel/restaurantes', r.slug, 'avaliar']">
               <span class="icon" aria-hidden="true">{{ myReview() ? 'edit_note' : 'star' }}</span>
               {{ myReview() ? 'Editar minha avaliação' : 'Fazer minha avaliação' }}
+            </a>
+            <a
+              class="btn btn-soft btn-sm"
+              [routerLink]="['/painel/restaurantes', r.slug, 'avaliacao-conjunta']"
+            >
+              <span class="icon" aria-hidden="true">favorite</span>
+              {{ r.jointReview ? 'Editar avaliação dos dois' : 'Escrever avaliação dos dois' }}
             </a>
           }
           <a class="btn btn-ghost btn-sm" [routerLink]="['/painel/restaurantes', r.slug, 'editar']">

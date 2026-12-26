@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using NossoSabor.Api.Controllers;
 using NossoSabor.Application.Auth;
 using NossoSabor.Application.Restaurants;
+using NossoSabor.Domain.Restaurants;
 
 namespace NossoSabor.IntegrationTests;
 
@@ -110,6 +111,43 @@ public sealed class AuthorFlowTests(ApiFactory factory) : IClassFixture<ApiFacto
 
         Assert.Equal(HttpStatusCode.NoContent, response.StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await author.GetAsync($"/api/restaurants/{created.Slug}")).StatusCode);
+    }
+
+    [Fact]
+    public async Task Create_ComDelivery_MostraOTipoEQuemAdicionou()
+    {
+        var author = await factory.CreateAuthorClientAsync();
+
+        var created = await author.CreateRestaurantAsync(TestData.Restaurant("Só Delivery") with { VisitType = VisitType.Delivery });
+
+        var json = await factory.CreateVisitorClient().GetStringAsync($"/api/restaurants/{created.Slug}");
+        Assert.Contains("\"visitType\":\"delivery\"", json, StringComparison.Ordinal);
+        Assert.Contains($"\"addedByName\":\"{ApiFactory.AuthorName}\"", json, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task JointReview_PublicadaERemovida_ApareceSoEnquantoExiste()
+    {
+        var author = await factory.CreateAuthorClientAsync();
+        var created = await author.CreateRestaurantAsync(TestData.Restaurant("Avaliado Juntos"));
+        var url = $"/api/restaurants/{created.Id}/reviews/joint";
+        async Task<string?> ReadAsync() =>
+            (await author.GetFromJsonAsync<RestaurantDetailDto>($"/api/restaurants/{created.Slug}", TestData.Json))!.JointReview;
+
+        (await author.PutAsJsonAsync(url, new SaveJointReviewCommand("Adoramos os dois."))).EnsureSuccessStatusCode();
+        Assert.Equal("Adoramos os dois.", await ReadAsync());
+
+        (await author.PutAsJsonAsync(url, new SaveJointReviewCommand(null))).EnsureSuccessStatusCode();
+        Assert.Null(await ReadAsync());
+    }
+
+    [Fact]
+    public async Task JointReview_SemLogin_Devolve401()
+    {
+        var response = await factory.CreateVisitorClient()
+            .PutAsJsonAsync($"/api/restaurants/{Guid.NewGuid()}/reviews/joint", new SaveJointReviewCommand("Oi"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
     }
 
     [Fact]

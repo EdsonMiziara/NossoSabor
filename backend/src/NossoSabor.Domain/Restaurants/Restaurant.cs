@@ -21,7 +21,8 @@ public sealed record RestaurantDetails(
     string? CoverImageUrl = null,
     string? InstagramUrl = null,
     string? MapsUrl = null,
-    DateOnly? VisitedOn = null);
+    DateOnly? VisitedOn = null,
+    VisitType? VisitType = null);
 
 /// <summary>
 /// Raiz do agregado: um restaurante visitado e as avaliações dos autores sobre ele.
@@ -35,6 +36,7 @@ public sealed class Restaurant : AggregateRoot<RestaurantId>
     public const int CityMaxLength = 80;
     public const int AddressMaxLength = 200;
     public const int UrlMaxLength = 1024;
+    public const int JointReviewMaxLength = 4000;
 
     private readonly List<Review> _reviews = [];
 
@@ -58,6 +60,16 @@ public sealed class Restaurant : AggregateRoot<RestaurantId>
     public string? InstagramUrl { get; private set; }
     public string? MapsUrl { get; private set; }
     public DateOnly? VisitedOn { get; private set; }
+
+    /// <summary>Null quando ninguém informou ainda.</summary>
+    public VisitType? VisitType { get; private set; }
+
+    /// <summary>Quem cadastrou. Null nos restaurantes de antes deste campo, até alguém assumir o cadastro.</summary>
+    public UserId? AddedById { get; private set; }
+
+    /// <summary>A opinião que os autores escrevem juntos. Não tem nota: a média usa só a avaliação de cada um.</summary>
+    public string? JointReview { get; private set; }
+
     public Coordinates? Coordinates { get; private set; }
     public DateTime CreatedAt { get; private set; }
     public DateTime UpdatedAt { get; private set; }
@@ -80,6 +92,9 @@ public sealed class Restaurant : AggregateRoot<RestaurantId>
         if (details.PriceLevel is { } price && !Enum.IsDefined(price))
             throw new DomainException("priceLevel.invalid", "Faixa de preço inválida.");
 
+        if (details.VisitType is { } visitType && !Enum.IsDefined(visitType))
+            throw new DomainException("visitType.invalid", "Escolha visitado ou delivery.");
+
         if (details.VisitedOn is { } visited && visited > DateOnly.FromDateTime(now))
             throw new DomainException("visitedOn.future", "A data da visita não pode estar no futuro.");
 
@@ -93,13 +108,24 @@ public sealed class Restaurant : AggregateRoot<RestaurantId>
         InstagramUrl = Guard.OptionalUrl(details.InstagramUrl, UrlMaxLength, "instagramUrl");
         MapsUrl = Guard.OptionalUrl(details.MapsUrl, UrlMaxLength, "mapsUrl");
         VisitedOn = details.VisitedOn;
+        VisitType = details.VisitType;
         UpdatedAt = now;
     }
+
+    /// <summary>Registra quem cadastrou. Depois de registrado, não muda.</summary>
+    public void MarkAddedBy(UserId userId) => AddedById ??= userId;
 
     public void ChangeSlug(Slug slug) => Slug = slug;
 
     /// <summary>Marca o restaurante no mapa; null tira ele de lá.</summary>
     public void PlaceAt(Coordinates? coordinates) => Coordinates = coordinates;
+
+    /// <summary>Publica ou troca a avaliação conjunta; um texto vazio a remove.</summary>
+    public void WriteJointReview(string? text, DateTime now)
+    {
+        JointReview = Guard.Optional(text, JointReviewMaxLength, "jointReview");
+        UpdatedAt = now;
+    }
 
     /// <summary>Cria a avaliação do autor ou atualiza a que ele já fez.</summary>
     public Review ReviewBy(UserId authorId, ReviewContent content, DateTime now)

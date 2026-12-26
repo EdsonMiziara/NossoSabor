@@ -1,4 +1,5 @@
 using NossoSabor.Application.Common;
+using NossoSabor.Domain.Restaurants;
 
 namespace NossoSabor.Application.Restaurants;
 
@@ -8,6 +9,8 @@ namespace NossoSabor.Application.Restaurants;
 /// Sem latitude e longitude, a API busca as coordenadas pelo endereço.
 /// Com elas, valem as informadas. Se o endereço mudar e elas forem as antigas, a API busca de novo
 /// e só fica com as antigas quando não acha nada.
+/// Quem cria fica registrado como quem adicionou. <c>AddedByMe</c> serve para assumir, na edição,
+/// um restaurante que ainda não tem essa informação.
 /// </summary>
 public sealed record SaveRestaurantCommand(
     string Name,
@@ -21,7 +24,9 @@ public sealed record SaveRestaurantCommand(
     string? MapsUrl,
     DateOnly? VisitedOn,
     decimal? Latitude = null,
-    decimal? Longitude = null);
+    decimal? Longitude = null,
+    VisitType? VisitType = null,
+    bool AddedByMe = false);
 
 public sealed record SaveReviewCommand(
     decimal Rating,
@@ -31,6 +36,9 @@ public sealed record SaveReviewCommand(
     decimal? Value,
     string? Comment,
     string? HighlightDish);
+
+/// <summary>A avaliação que os autores escrevem juntos. Sem texto, ela é removida.</summary>
+public sealed record SaveJointReviewCommand(string? Text);
 
 // ---------- Consultas (leitura) ----------
 
@@ -85,9 +93,12 @@ public sealed record RestaurantDetailDto(
     string? InstagramUrl,
     string? MapsUrl,
     DateOnly? VisitedOn,
+    VisitType? VisitType,
+    string? AddedByName,
     decimal? Latitude,
     decimal? Longitude,
     decimal? AverageRating,
+    string? JointReview,
     IReadOnlyList<ReviewDto> Reviews,
     DateTime CreatedAt,
     DateTime UpdatedAt);

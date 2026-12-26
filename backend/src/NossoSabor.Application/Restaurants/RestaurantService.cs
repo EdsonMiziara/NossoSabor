@@ -1,4 +1,5 @@
 using NossoSabor.Application.Abstractions;
+using NossoSabor.Application.Auth;
 using NossoSabor.Application.Common;
 using NossoSabor.Domain.Common;
 using NossoSabor.Domain.Restaurants;
@@ -11,6 +12,7 @@ public sealed class RestaurantService(
     IRestaurantQueries queries,
     SlugGenerator slugGenerator,
     RestaurantLocator locator,
+    ICurrentUser currentUser,
     IImageStorage imageStorage,
     ISitePublisher sitePublisher,
     IUnitOfWork unitOfWork,
@@ -18,9 +20,12 @@ public sealed class RestaurantService(
 {
     public async Task<Result<RestaurantDetailDto>> CreateAsync(SaveRestaurantCommand command, CancellationToken cancellationToken = default)
     {
+        if (currentUser.Id is not { } userId) return AuthErrors.NotAuthenticated;
+
         var informedCoordinates = Coordinates.CreateOptional(command.Latitude, command.Longitude);
         var slug = await slugGenerator.GenerateUniqueAsync(command.Name, cancellationToken: cancellationToken);
         var restaurant = Restaurant.Create(ToDetails(command), slug, Now);
+        restaurant.MarkAddedBy(userId);
         restaurant.PlaceAt(await locator.LocateAsync(restaurant, informedCoordinates, previous: (null, null), cancellationToken));
 
         restaurants.Add(restaurant);
@@ -42,6 +47,7 @@ public sealed class RestaurantService(
             restaurant.ChangeSlug(await slugGenerator.GenerateUniqueAsync(command.Name, restaurant.Id, cancellationToken));
 
         restaurant.UpdateDetails(ToDetails(command), Now);
+        if (command.AddedByMe && currentUser.Id is { } userId) restaurant.MarkAddedBy(userId);
 
         restaurant.PlaceAt(await locator.LocateAsync(restaurant, informedCoordinates, previousAddress, cancellationToken));
         await unitOfWork.SaveChangesAsync(cancellationToken);
@@ -76,5 +82,5 @@ public sealed class RestaurantService(
 
     private static RestaurantDetails ToDetails(SaveRestaurantCommand c) => new(
         c.Name, c.Summary, c.Cuisine, c.City, c.Address, (PriceLevel?)c.PriceLevel,
-        c.CoverImageUrl, c.InstagramUrl, c.MapsUrl, c.VisitedOn);
+        c.CoverImageUrl, c.InstagramUrl, c.MapsUrl, c.VisitedOn, c.VisitType);
 }

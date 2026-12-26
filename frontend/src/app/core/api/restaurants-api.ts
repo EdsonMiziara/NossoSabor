@@ -81,6 +81,13 @@ export class RestaurantsApi {
     return this.http.put<RestaurantDetail>(`${this.baseUrl}/${restaurantId}/reviews/me`, request);
   }
 
+  /** Sem texto, a avaliação conjunta é removida. */
+  saveJointReview(restaurantId: string, text: string | null): Observable<RestaurantDetail> {
+    return this.http.put<RestaurantDetail>(`${this.baseUrl}/${restaurantId}/reviews/joint`, {
+      text,
+    });
+  }
+
   deleteMyReview(restaurantId: string): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${restaurantId}/reviews/me`);
   }
