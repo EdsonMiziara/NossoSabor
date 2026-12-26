@@ -3,3 +3,11 @@
 .narrow {
   max-width: 720px;
 }
+
+.form-card + .form-card {
+  margin-top: 24px;
+}
+
+.chip {
+  margin-top: 10px;
+}

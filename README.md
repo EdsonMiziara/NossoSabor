@@ -1,7 +1,7 @@
 # Nosso Sabor 🍴
 
 Blog de avaliações de restaurantes de Uberaba e região. Qualquer pessoa pode ler;
-só os autores (o casal) entram no painel para cadastrar lugares e dar notas.
+só quem tem permissão entra no painel para cadastrar lugares e dar notas.
 
 ```
 frontend/   Angular 22 (standalone, signals, zoneless): o site, hospedado na Vercel
@@ -32,7 +32,7 @@ NossoSabor.Api              → Controllers finos, JWT, rate limit, ProblemDetai
 | `Score` | Value object | De 0,5 a 5, em passos de 0,5 (meia estrela) |
 | `Slug` | Value object | Gerado do nome sem acentos (`Pão & Café` → `pao-cafe`), único via `SlugGenerator` |
 | `Email` | Value object | Normalizado e validado |
-| `User` | Raiz de agregado | Autor do blog, com senha em hash PBKDF2 |
+| `User` | Raiz de agregado | Conta com papel, perfil e senha em hash PBKDF2 |
 
 Também tem: CQRS leve (escrita pelos agregados, leitura por projeções em `IRestaurantQueries`), IDs fortemente tipados,
 `TimeProvider` para testar datas, erros esperados como `Result`/`Error` e violações de regra como `DomainException`.
@@ -40,24 +40,44 @@ As duas viram respostas HTTP padronizadas (RFC 9457).
 
 **Segurança**
 - Login JWT, com tentativas limitadas a 5 por minuto por IP. Sair ou trocar a senha encerra as sessões abertas em todos os aparelhos
-- Não existe cadastro público: os autores são criados pela configuração `Seed:Users`, e a senha nunca é sobrescrita
+- O cadastro público só cria usuários comuns e aceita 10 tentativas por hora por IP. Ele não confirma e-mails: antes de dar uma permissão, confira com a pessoa se a conta é dela
+- O papel é lido do banco a cada pedido, então tirar uma permissão ou bloquear uma conta vale na hora
+- Os autores de `Seed:Users` só são criados com o banco sem nenhuma conta
 - Upload valida o formato pelos *magic bytes* (não confia no Content-Type) e limita o tamanho a 5 MB. O Cloudinary remove o GPS antes de guardar a foto
 - Em produção não há nenhuma senha no código: o SQL usa Managed Identity, e os segredos ficam nas configurações do App Service, que o Azure guarda criptografadas
+
+**Papéis**
+
+| | Usuário | Moderador | Admin | Superadmin |
+|---|---|---|---|---|
+| Entrar e editar a própria conta | ✅ | ✅ | ✅ | ✅ |
+| Cadastrar e editar restaurantes, enviar fotos | – | ✅ | ✅ | ✅ |
+| Excluir restaurantes e publicar avaliações | – | – | ✅ | ✅ |
+| Ver contas, mudar papéis e bloquear | – | – | – | ✅ |
+
+Só existe um superadmin, e o banco garante isso. É o autor com o e-mail de `Seed:SuperAdminEmail`, definido no primeiro
+início em que o site ainda não tem um. Depois disso a configuração não muda mais nada, nem se ele trocar de e-mail.
 
 ## Endpoints
 
 | Método | Rota | Auth |
 |---|---|---|
 | `POST` | `/api/auth/login` | – |
-| `GET` | `/api/auth/me` | ✅ |
+| `POST` | `/api/auth/register` | – |
+| `GET` `PUT` | `/api/auth/me` (o próprio perfil) | ✅ |
+| `POST` | `/api/auth/change-email` (devolve um token novo) | ✅ |
+| `GET` | `/api/accounts?search=&role=&page=&pageSize=` | superadmin |
+| `PUT` | `/api/accounts/{id}/role` · `/api/accounts/{id}/blocked` | superadmin |
+| `GET` | `/api/authors` | – |
 | `POST` | `/api/auth/logout` | ✅ |
 | `POST` | `/api/auth/change-password` (devolve um token novo) | ✅ |
 | `GET` | `/api/restaurants?search=&cuisine=&city=&sort=recent\|rating\|name&page=&pageSize=` | – |
 | `GET` | `/api/restaurants/{slug}` | – |
 | `GET` | `/api/restaurants/cuisines` | – |
-| `POST` `PUT` `DELETE` | `/api/restaurants[/{id}]` | ✅ |
-| `PUT` `DELETE` | `/api/restaurants/{id}/reviews/me` | ✅ |
-| `POST` | `/api/uploads/images` | ✅ |
+| `POST` `PUT` | `/api/restaurants[/{id}]` | moderador |
+| `DELETE` | `/api/restaurants/{id}` | admin |
+| `PUT` `DELETE` | `/api/restaurants/{id}/reviews/me` | admin |
+| `POST` | `/api/uploads/images` | moderador |
 | `GET` | `/api/stats` · `/health` | – |
 
 ---
@@ -139,7 +159,7 @@ a partir da `main`, então **a junção com a `main` é o último passo**.
 ### 1. Criar a infraestrutura no Azure (uma vez)
 
 Copie [infra/main.example.bicepparam](infra/main.example.bicepparam) para `infra/main.bicepparam` (que não vai para o GitHub)
-e preencha: o e-mail e o Object ID do admin do SQL, os autores, os endereços do site (`frontendOrigins`) e as chaves
+e preencha: o e-mail e o Object ID do admin do SQL, os autores, o superadmin, os endereços do site (`frontendOrigins`) e as chaves
 da conta gratuita do [Cloudinary](https://cloudinary.com/pricing). Depois, no PowerShell:
 
 ```powershell

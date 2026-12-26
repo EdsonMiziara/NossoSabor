@@ -13,7 +13,18 @@ describe('AuthStore', () => {
   const result: AuthResult = {
     token: 'jwt',
     expiresAt: new Date(Date.now() + 60_000).toISOString(),
-    user: { id: '1', email: 'edson@nossosabor.dev', displayName: 'Edson', avatarUrl: null },
+    user: {
+      id: '1',
+      email: 'edson@nossosabor.dev',
+      displayName: 'Edson',
+      avatarUrl: null,
+      role: 'admin',
+      title: null,
+      bio: null,
+      favoriteCuisine: null,
+      favoriteDish: null,
+      instagramUrl: null,
+    },
   };
 
   beforeEach(() => {
@@ -43,6 +54,34 @@ describe('AuthStore', () => {
     expect(store.isAuthenticated()).toBe(true);
     expect(store.user()?.displayName).toBe('Edson');
     expect(localStorage.getItem('nosso-sabor.session')).toContain('jwt');
+  });
+
+  it('acompanha o papel que a API devolve', () => {
+    store.login('edson@nossosabor.dev', 'senha').subscribe();
+    http.expectOne('http://api/api/auth/login').flush(result);
+    expect([store.canEditRestaurants(), store.canPublish(), store.canManageAccounts()]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+
+    store.refreshUser().subscribe();
+    http.expectOne('http://api/api/auth/me').flush({ ...result.user, role: 'member' });
+
+    expect(store.canEditRestaurants()).toBe(false);
+    expect(store.homePath()).toBe('/');
+    expect(store.token()).toBe('jwt');
+  });
+
+  it('não reabre a sessão se a resposta chega depois de sair', () => {
+    store.login('edson@nossosabor.dev', 'senha').subscribe();
+    http.expectOne('http://api/api/auth/login').flush(result);
+
+    store.refreshUser().subscribe();
+    store.clearSession();
+    http.expectOne('http://api/api/auth/me').flush(result.user);
+
+    expect(store.isAuthenticated()).toBe(false);
   });
 
   it('sai deste aparelho e encerra as sessões na API', () => {

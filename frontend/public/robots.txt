@@ -1,5 +1,6 @@
 User-agent: *
 Disallow: /painel
 Disallow: /entrar
+Disallow: /criar-conta
 
 Sitemap: https://nossosabor.edsonmiziara.com/sitemap.xml

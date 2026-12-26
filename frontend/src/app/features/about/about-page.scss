@@ -97,6 +97,63 @@
   color: color-mix(in srgb, var(--primary) 75%, transparent);
 }
 
+.authors {
+  padding-top: 0;
+}
+
+.author-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 20px;
+}
+
+.author {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 28px 24px;
+
+  > div {
+    flex: 1 1 200px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  img {
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  h3 {
+    font-size: 1.4rem;
+  }
+
+  .author-title {
+    font-weight: 600;
+    color: var(--primary);
+  }
+
+  .bio {
+    margin-top: 10px;
+    white-space: pre-line;
+  }
+
+  ul {
+    display: grid;
+    gap: 6px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 0.92rem;
+  }
+
+  a {
+    text-decoration: underline;
+  }
+}
+
 .method-section {
   background: var(--surface);
 }

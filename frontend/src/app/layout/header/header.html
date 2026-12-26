@@ -16,9 +16,15 @@
 
     <div class="nav-actions">
       @if (auth.isAuthenticated()) {
-        <a routerLink="/painel" routerLinkActive="active" class="btn btn-soft btn-sm">
-          <span class="icon" aria-hidden="true">dashboard</span> Painel de {{ firstName() }}
-        </a>
+        @if (auth.canEditRestaurants()) {
+          <a routerLink="/painel" routerLinkActive="active" class="btn btn-soft btn-sm">
+            <span class="icon" aria-hidden="true">dashboard</span> Painel de {{ firstName() }}
+          </a>
+        } @else {
+          <a routerLink="/painel/conta" routerLinkActive="active" class="btn btn-soft btn-sm">
+            <span class="icon" aria-hidden="true">manage_accounts</span> Conta de {{ firstName() }}
+          </a>
+        }
         <button type="button" class="btn btn-ghost btn-sm" (click)="logout()">
           <span class="icon" aria-hidden="true">logout</span> Sair
         </button>

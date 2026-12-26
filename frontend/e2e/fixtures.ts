@@ -10,9 +10,10 @@ const PIXEL = Buffer.from(
 );
 
 /** Liga as leituras da API de exemplo. Sem isto, a API está fora do ar. */
-export async function mockApi(page: Page): Promise<void> {
+export async function mockApi(page: Page, user: object = session.user): Promise<void> {
   await page.route(`${SAMPLE_API_URL}/api/**`, (route) => {
-    const body = sampleResponse(new URL(route.request().url()));
+    const url = new URL(route.request().url());
+    const body = url.pathname === '/api/auth/me' ? user : sampleResponse(url);
     return route.fulfill(
       body ? { json: body } : { status: 404, json: { title: 'Não encontrado.' } },
     );
@@ -22,17 +23,33 @@ export async function mockApi(page: Page): Promise<void> {
 export const session = {
   token: 'token-atual',
   expiresAt: '2099-01-01T00:00:00Z',
-  user: { id: 'autor-ana', email: 'ana@exemplo.com', displayName: 'Ana', avatarUrl: null },
+  user: {
+    id: 'autor-ana',
+    email: 'ana@exemplo.com',
+    displayName: 'Ana',
+    role: 'admin',
+    avatarUrl: null,
+    title: null,
+    bio: null,
+    favoriteCuisine: null,
+    favoriteDish: null,
+    instagramUrl: null,
+  },
 };
 
-/** Abre o site já com a sessão de um autor. */
-export async function signIn(page: Page): Promise<void> {
-  await page.addInitScript((value) => {
-    // Roda a cada página aberta: só a primeira entra, para não desfazer o "sair".
-    if (sessionStorage.getItem('signed-in')) return;
-    sessionStorage.setItem('signed-in', 'true');
-    localStorage.setItem('nosso-sabor.session', value);
-  }, JSON.stringify(session));
+export const userWithRole = (role: string) => ({ ...session.user, role });
+
+/** Abre o site já com uma sessão; sem dizer de quem, a de um autor. */
+export async function signIn(page: Page, user: object = session.user): Promise<void> {
+  await page.addInitScript(
+    (value) => {
+      // Roda a cada página aberta: só a primeira entra, para não desfazer o "sair".
+      if (sessionStorage.getItem('signed-in')) return;
+      sessionStorage.setItem('signed-in', 'true');
+      localStorage.setItem('nosso-sabor.session', value);
+    },
+    JSON.stringify({ ...session, user }),
+  );
 }
 
 interface Fixtures {

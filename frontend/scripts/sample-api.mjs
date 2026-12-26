@@ -10,6 +10,7 @@ const review = (author, rating, details = {}) => ({
   authorId: `autor-${author.toLowerCase()}`,
   authorName: author,
   authorAvatarUrl: null,
+  authorTitle: author === 'Ana' ? 'Fã de sobremesas' : null,
   rating,
   food: null,
   service: null,
@@ -107,9 +108,33 @@ const stats = {
   cities: ['Uberaba'],
 };
 
+const authors = [
+  {
+    id: 'autor-ana',
+    displayName: 'Ana',
+    avatarUrl: 'https://res.cloudinary.com/exemplo/image/upload/v1/nossosabor/ana.jpg',
+    title: 'Fã de sobremesas',
+    bio: 'Começo a refeição pela sobremesa sempre que me deixam.',
+    favoriteCuisine: 'Mineira',
+    favoriteDish: 'Pudim',
+    instagramUrl: 'https://instagram.com/exemplo',
+  },
+  {
+    id: 'autor-beto',
+    displayName: 'Beto',
+    avatarUrl: null,
+    title: null,
+    bio: null,
+    favoriteCuisine: null,
+    favoriteDish: null,
+    instagramUrl: null,
+  },
+];
+
 /** Responde a uma leitura da API; undefined é 404. */
 export function sampleResponse({ pathname, searchParams }) {
   if (pathname === '/api/stats') return stats;
+  if (pathname === '/api/authors') return authors;
   if (pathname === '/api/restaurants/cuisines') return ['Cafeteria', 'Hamburgueria'];
   if (pathname === '/api/restaurants') {
     const search = searchParams.get('search')?.toLowerCase() ?? '';

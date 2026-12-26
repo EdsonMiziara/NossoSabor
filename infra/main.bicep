@@ -41,8 +41,11 @@ param sqlAdminObjectId string
 @minLength(32)
 param jwtKey string
 
-@description('Autores do blog criados no primeiro start: [{ email, displayName }].')
+@description('Autores criados quando o banco ainda não tem nenhuma conta: [{ email, displayName }].')
 param authors array
+
+@description('E-mail do autor que vira o único superadmin. Só vale enquanto não existir um.')
+param superAdminEmail string = ''
 
 @description('Senha inicial dos autores (troquem depois em Painel > Minha conta).')
 @secure()
@@ -169,6 +172,7 @@ resource api 'Microsoft.Web/sites@2023-12-01' = {
         { name: 'SitePublishing__DeployHookUrl', value: vercelDeployHookUrl }
         { name: 'Geocoding__BaseUrl', value: geocodingBaseUrl }
         { name: 'Seed__MigrateOnStartup', value: 'false' } // as migrations são aplicadas à mão (veja o README)
+        { name: 'Seed__SuperAdminEmail', value: superAdminEmail }
         { name: 'Seed__DemoData', value: string(seedDemoData) }
       ], corsSettings, authorSettings)
     }

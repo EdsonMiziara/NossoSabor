@@ -3,6 +3,14 @@
   gap: 8px;
 }
 
+:host(.square) {
+  width: min(100%, 260px);
+
+  .preview img {
+    aspect-ratio: 1;
+  }
+}
+
 .dropzone {
   display: grid;
   justify-items: center;

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, forwardRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  forwardRef,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 import {
   ControlValueAccessor,
   NG_VALIDATORS,
@@ -30,6 +37,9 @@ import { ImageUrlPipe } from '../../../shared/pipes';
 })
 export class ImageUpload implements ControlValueAccessor, Validator {
   private readonly uploads = inject(UploadsApi);
+
+  /** Descrição da foto, para leitores de tela. */
+  readonly description = input('Foto de capa');
 
   protected readonly accept = ACCEPTED_IMAGE_TYPES;
   protected readonly url = signal<string | null>(null);

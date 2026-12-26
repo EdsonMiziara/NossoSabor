@@ -26,7 +26,12 @@ for (const { path, text } of PAGES) {
 }
 
 for (const colorScheme of ['light', 'dark'] as const) {
-  for (const path of [...PAGES.map((p) => p.path), `/restaurantes/${festa.slug}`, '/entrar']) {
+  for (const path of [
+    ...PAGES.map((p) => p.path),
+    `/restaurantes/${festa.slug}`,
+    '/entrar',
+    '/criar-conta',
+  ]) {
     test(`${path} segue as regras de acessibilidade WCAG A/AA (${colorScheme})`, async ({
       page,
     }) => {

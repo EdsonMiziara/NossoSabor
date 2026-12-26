@@ -1,17 +1,29 @@
 import { NgOptimizedImage } from '@angular/common';
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { httpResource } from '@angular/common/http';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { RATING_SCALE } from '../../core/models';
+import { AccountsApi } from '../../core/api/accounts-api';
+import { safeValue } from '../../core/api/safe-value';
+import { Author, RATING_SCALE } from '../../core/models';
+import { ImageUrlPipe } from '../../shared/pipes';
 
 @Component({
   selector: 'app-about-page',
-  imports: [RouterLink, NgOptimizedImage],
+  imports: [RouterLink, NgOptimizedImage, ImageUrlPipe],
   templateUrl: './about-page.html',
   styleUrl: './about-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AboutPage {
   protected readonly scale = RATING_SCALE;
+
+  private readonly api = inject(AccountsApi);
+  private readonly authorsResource = httpResource<Author[]>(() => this.api.urls.authors);
+
+  /** Só quem já contou alguma coisa no perfil. */
+  protected readonly authors = computed(
+    () => safeValue(this.authorsResource)?.filter((a) => a.bio || a.title) ?? [],
+  );
 
   protected readonly chapters = [
     {

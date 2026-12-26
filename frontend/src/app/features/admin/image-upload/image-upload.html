@@ -1,6 +1,6 @@
 @if (url() | imageUrl; as src) {
   <div class="preview">
-    <img [src]="src" alt="Foto de capa" />
+    <img [src]="src" [alt]="description()" />
     <div class="actions">
       <label class="btn btn-sm">
         <span class="icon" aria-hidden="true">photo_camera</span> Trocar

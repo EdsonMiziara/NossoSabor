@@ -19,6 +19,7 @@ import {
   RestaurantDetail,
   SaveRestaurantRequest,
 } from '../../../core/models';
+import { AuthStore } from '../../../core/auth/auth-store';
 import { ToastService } from '../../../core/toast/toast-service';
 import { ImageUpload } from '../image-upload/image-upload';
 import { coordinatesValidator, formatCoordinates, parseCoordinates } from './coordinates';
@@ -40,6 +41,7 @@ export class RestaurantFormPage {
   private readonly api = inject(RestaurantsApi);
   private readonly router = inject(Router);
   private readonly toast = inject(ToastService);
+  private readonly auth = inject(AuthStore);
 
   /** Parâmetro de rota; ausente ao criar um novo restaurante. */
   readonly slug = input<string>();
@@ -132,6 +134,9 @@ export class RestaurantFormPage {
         this.form.markAsPristine();
         if (existing) {
           this.toast.success('Restaurante atualizado!');
+          void this.router.navigate(['/restaurantes', saved.slug]);
+        } else if (!this.auth.canPublish()) {
+          this.toast.success('Restaurante cadastrado!');
           void this.router.navigate(['/restaurantes', saved.slug]);
         } else {
           this.toast.success('Restaurante cadastrado! Agora é só dar a sua nota.');

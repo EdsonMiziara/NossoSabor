@@ -5,6 +5,11 @@
       <h1>Olá, {{ auth.user()?.displayName }}!</h1>
     </div>
     <div class="header-actions">
+      @if (auth.canManageAccounts()) {
+        <a routerLink="permissoes" class="btn btn-ghost btn-sm"
+          ><span class="icon" aria-hidden="true">shield_person</span> Contas e permissões</a
+        >
+      }
       <a routerLink="conta" class="btn btn-ghost btn-sm"
         ><span class="icon" aria-hidden="true">manage_accounts</span> Minha conta</a
       >
@@ -88,9 +93,11 @@
             />
 
             <div class="actions">
-              <a class="btn btn-soft btn-sm" [routerLink]="['restaurantes', r.slug, 'avaliar']">
-                <span class="icon" aria-hidden="true">star</span> Avaliar
-              </a>
+              @if (auth.canPublish()) {
+                <a class="btn btn-soft btn-sm" [routerLink]="['restaurantes', r.slug, 'avaliar']">
+                  <span class="icon" aria-hidden="true">star</span> Avaliar
+                </a>
+              }
               <a
                 class="btn btn-ghost btn-sm btn-icon"
                 [routerLink]="['restaurantes', r.slug, 'editar']"
@@ -98,15 +105,17 @@
               >
                 <span class="icon" aria-hidden="true">edit</span>
               </a>
-              <button
-                type="button"
-                class="btn btn-danger btn-sm btn-icon"
-                (click)="remove(r)"
-                [disabled]="deletingId() === r.id"
-                [attr.aria-label]="'Excluir ' + r.name"
-              >
-                <span class="icon" aria-hidden="true">delete</span>
-              </button>
+              @if (auth.canPublish()) {
+                <button
+                  type="button"
+                  class="btn btn-danger btn-sm btn-icon"
+                  (click)="remove(r)"
+                  [disabled]="deletingId() === r.id"
+                  [attr.aria-label]="'Excluir ' + r.name"
+                >
+                  <span class="icon" aria-hidden="true">delete</span>
+                </button>
+              }
             </div>
           </li>
         }

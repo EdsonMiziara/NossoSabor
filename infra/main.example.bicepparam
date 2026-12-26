@@ -20,6 +20,9 @@ param authors = [
   { email: 'autor@exemplo.com', displayName: 'Autor' }
 ]
 
+// Quem cuida das contas e permissões. Precisa ser um dos autores acima.
+param superAdminEmail = 'autor@exemplo.com'
+
 // Fotos: os dois valores estão em Settings > API Keys, no painel do Cloudinary.
 param cloudinaryCloudName = 'sua-conta'
 param cloudinaryApiKey = '000000000000000'

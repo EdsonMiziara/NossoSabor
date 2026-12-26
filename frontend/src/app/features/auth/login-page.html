@@ -1,8 +1,8 @@
 <section class="container page">
   <div class="card login fade-up">
     <img src="images/logo.webp" alt="" width="64" height="64" class="logo" />
-    <h1>Área dos autores</h1>
-    <p class="muted">Só a gente consegue publicar avaliações por aqui. 😉</p>
+    <h1>Entrar</h1>
+    <p class="muted">Que bom ter você por aqui!</p>
 
     @if (expired()) {
       <p class="notice">
@@ -62,5 +62,7 @@
         <span class="icon" aria-hidden="true">login</span>
       </button>
     </form>
+
+    <p class="switch muted">Ainda não tem conta? <a routerLink="/criar-conta">Criar conta</a></p>
   </div>
 </section>

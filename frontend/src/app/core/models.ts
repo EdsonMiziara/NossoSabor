@@ -1,10 +1,56 @@
 /** Contratos da API (espelham os DTOs do backend). */
 
-export interface User {
+export type UserRole = 'member' | 'moderator' | 'admin' | 'superAdmin';
+
+/** O que cada pessoa conta sobre ela. */
+export interface Profile {
+  displayName: string;
+  avatarUrl: string | null;
+  title: string | null;
+  bio: string | null;
+  favoriteCuisine: string | null;
+  favoriteDish: string | null;
+  instagramUrl: string | null;
+}
+
+export interface User extends Profile {
+  id: string;
+  email: string;
+  role: UserRole;
+}
+
+/** Perfil público de quem publica no site. */
+export interface Author extends Profile {
+  id: string;
+}
+
+/** Uma conta na tela de permissões. */
+export interface Account {
   id: string;
   email: string;
   displayName: string;
-  avatarUrl: string | null;
+  role: UserRole;
+  isBlocked: boolean;
+  createdAt: string;
+}
+
+/** O papel superAdmin não aparece aqui porque só a configuração da API define quem é. */
+export const ASSIGNABLE_ROLES = [
+  { role: 'member', label: 'Usuário', text: 'Entra no site e edita a própria conta.' },
+  {
+    role: 'moderator',
+    label: 'Moderador',
+    text: 'Cadastra e edita restaurantes e envia fotos. Não exclui nem dá nota.',
+  },
+  {
+    role: 'admin',
+    label: 'Admin',
+    text: 'Faz o que o moderador faz, exclui restaurantes e publica avaliações.',
+  },
+] as const satisfies readonly { role: UserRole; label: string; text: string }[];
+
+export function roleLabel(role: UserRole): string {
+  return ASSIGNABLE_ROLES.find((r) => r.role === role)?.label ?? 'Superadmin';
 }
 
 export interface AuthResult {
@@ -40,6 +86,7 @@ export interface Review {
   authorId: string;
   authorName: string;
   authorAvatarUrl: string | null;
+  authorTitle: string | null;
   rating: number;
   food: number | null;
   service: number | null;

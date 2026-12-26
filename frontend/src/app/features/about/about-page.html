@@ -30,6 +30,57 @@
   }
 </section>
 
+@if (authors().length) {
+  <section class="container section authors">
+    <header class="section-header">
+      <div>
+        <span class="eyebrow">Quem escreve</span>
+        <h2>Prazer, somos nós</h2>
+      </div>
+    </header>
+    <div class="author-list">
+      @for (author of authors(); track author.id) {
+        <article class="card author">
+          @if (author.avatarUrl | imageUrl; as src) {
+            <img [ngSrc]="src" [alt]="author.displayName" width="96" height="96" />
+          }
+          <div>
+            <h3>{{ author.displayName }}</h3>
+            @if (author.title) {
+              <p class="author-title">{{ author.title }}</p>
+            }
+            @if (author.bio) {
+              <p class="bio muted">{{ author.bio }}</p>
+            }
+            <ul>
+              @if (author.favoriteCuisine) {
+                <li>
+                  <span class="icon" aria-hidden="true">restaurant_menu</span> Culinária favorita:
+                  {{ author.favoriteCuisine }}
+                </li>
+              }
+              @if (author.favoriteDish) {
+                <li>
+                  <span class="icon" aria-hidden="true">award_star</span> Prato favorito:
+                  {{ author.favoriteDish }}
+                </li>
+              }
+              @if (author.instagramUrl) {
+                <li>
+                  <span class="icon" aria-hidden="true">photo_camera</span>
+                  <a [href]="author.instagramUrl" target="_blank" rel="noopener"
+                    >Instagram de {{ author.displayName }}</a
+                  >
+                </li>
+              }
+            </ul>
+          </div>
+        </article>
+      }
+    </div>
+  </section>
+}
+
 <section class="method-section section">
   <div class="container">
     <header class="section-header">

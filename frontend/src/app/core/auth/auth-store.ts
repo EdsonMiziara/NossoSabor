@@ -3,7 +3,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, map, Observable, of, tap } from 'rxjs';
 import { API_URL } from '../api/api-url';
-import { AuthResult, User } from '../models';
+import { AuthResult, Profile, User } from '../models';
 
 const STORAGE_KEY = 'nosso-sabor.session';
 
@@ -13,7 +13,7 @@ interface Session {
   user: User;
 }
 
-/** Estado da sessão (signals) e as operações de entrar, sair e trocar a senha. */
+/** Estado da sessão (signals) e as operações sobre a própria conta. */
 @Injectable({ providedIn: 'root' })
 export class AuthStore {
   private readonly http = inject(HttpClient);
@@ -26,6 +26,21 @@ export class AuthStore {
   readonly token = computed(() => this.session()?.token ?? null);
   readonly isAuthenticated = computed(() => this.session() !== null);
 
+  /** Só para mostrar ou esconder opções: quem decide de verdade é a API. */
+  private readonly role = computed(() => this.user()?.role);
+  readonly canManageAccounts = computed(() => this.role() === 'superAdmin');
+  readonly canPublish = computed(() => this.role() === 'admin' || this.canManageAccounts());
+  readonly canEditRestaurants = computed(() => this.role() === 'moderator' || this.canPublish());
+
+  /** Para onde vai quem acabou de entrar. */
+  readonly homePath = computed(() => (this.canEditRestaurants() ? '/painel' : '/'));
+
+  register(displayName: string, email: string, password: string): Observable<AuthResult> {
+    return this.http
+      .post<AuthResult>(`${this.apiUrl}/api/auth/register`, { displayName, email, password })
+      .pipe(tap((result) => this.setSession(result)));
+  }
+
   login(email: string, password: string): Observable<AuthResult> {
     return this.http
       .post<AuthResult>(`${this.apiUrl}/api/auth/login`, { email, password })
@@ -36,6 +51,26 @@ export class AuthStore {
     return this.http
       .post<AuthResult>(`${this.apiUrl}/api/auth/change-password`, { currentPassword, newPassword })
       .pipe(tap((result) => this.setSession(result)));
+  }
+
+  changeEmail(currentPassword: string, newEmail: string): Observable<AuthResult> {
+    return this.http
+      .post<AuthResult>(`${this.apiUrl}/api/auth/change-email`, { currentPassword, newEmail })
+      .pipe(tap((result) => this.setSession(result)));
+  }
+
+  updateProfile(profile: Profile): Observable<User> {
+    return this.http
+      .put<User>(`${this.apiUrl}/api/auth/me`, profile)
+      .pipe(tap((user) => this.setUser(user)));
+  }
+
+  /** Busca a conta de novo, porque o papel pode ter mudado. Sem resposta, fica com o que já sabe. */
+  refreshUser(): Observable<User | null> {
+    return this.http.get<User>(`${this.apiUrl}/api/auth/me`).pipe(
+      tap((user) => this.setUser(user)),
+      catchError(() => of(this.user())),
+    );
   }
 
   /**
@@ -60,6 +95,12 @@ export class AuthStore {
     safeStorage(() => localStorage.removeItem(STORAGE_KEY));
   }
 
+  private setUser(user: User): void {
+    const session = this.session();
+    // A resposta pode chegar depois de a pessoa sair ou entrar com outra conta.
+    if (session?.user.id === user.id) this.setSession({ ...session, user });
+  }
+
   private setSession({ token, expiresAt, user }: AuthResult): void {
     const session: Session = { token, expiresAt, user };
     this.session.set(session);
@@ -73,7 +114,9 @@ function readStoredSession(): Session | null {
 
   try {
     const session = JSON.parse(raw) as Session;
-    return new Date(session.expiresAt).getTime() > Date.now() ? session : null;
+    const isCurrent = new Date(session.expiresAt).getTime() > Date.now();
+    // Sessões guardadas antes de existirem papéis não dizem o que a pessoa pode fazer.
+    return isCurrent && session.user.role ? session : null;
   } catch {
     return null;
   }

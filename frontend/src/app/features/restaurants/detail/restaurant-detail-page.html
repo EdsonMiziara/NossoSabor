@@ -76,9 +76,16 @@
           @for (review of r.reviews; track review.id) {
             <div class="review card">
               <header class="review-header">
-                <span class="avatar" aria-hidden="true">{{ initial(review.authorName) }}</span>
+                @if (review.authorAvatarUrl | imageUrl; as avatar) {
+                  <img class="avatar" [ngSrc]="avatar" alt="" width="46" height="46" />
+                } @else {
+                  <span class="avatar" aria-hidden="true">{{ initial(review.authorName) }}</span>
+                }
                 <div>
                   <strong>{{ review.authorName }}</strong>
+                  @if (review.authorTitle) {
+                    <small class="muted">{{ review.authorTitle }}</small>
+                  }
                   <small class="muted">{{ review.updatedAt | date: 'longDate' }}</small>
                 </div>
                 <div class="review-score">
@@ -175,13 +182,15 @@
         </div>
       </div>
 
-      @if (auth.isAuthenticated()) {
+      @if (auth.canEditRestaurants()) {
         <div class="card author-actions">
-          <strong>Área dos autores</strong>
-          <a class="btn btn-sm" [routerLink]="['/painel/restaurantes', r.slug, 'avaliar']">
-            <span class="icon" aria-hidden="true">{{ myReview() ? 'edit_note' : 'star' }}</span>
-            {{ myReview() ? 'Editar minha avaliação' : 'Fazer minha avaliação' }}
-          </a>
+          <strong>Painel</strong>
+          @if (auth.canPublish()) {
+            <a class="btn btn-sm" [routerLink]="['/painel/restaurantes', r.slug, 'avaliar']">
+              <span class="icon" aria-hidden="true">{{ myReview() ? 'edit_note' : 'star' }}</span>
+              {{ myReview() ? 'Editar minha avaliação' : 'Fazer minha avaliação' }}
+            </a>
+          }
           <a class="btn btn-ghost btn-sm" [routerLink]="['/painel/restaurantes', r.slug, 'editar']">
             <span class="icon" aria-hidden="true">edit</span> Editar restaurante
           </a>

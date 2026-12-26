@@ -46,6 +46,17 @@ h1 {
   color: var(--danger);
 }
 
+.switch {
+  margin-top: 24px;
+  font-size: 0.95rem;
+
+  a {
+    color: var(--primary);
+    font-weight: 600;
+    text-decoration: underline;
+  }
+}
+
 form {
   display: grid;
   gap: 18px;

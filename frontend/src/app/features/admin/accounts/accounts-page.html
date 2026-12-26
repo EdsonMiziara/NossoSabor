@@ -1,0 +1,127 @@
+<section class="container admin-page">
+  <header class="admin-header">
+    <div>
+      <a routerLink="/painel" class="back"
+        ><span class="icon" aria-hidden="true">arrow_back</span> Painel</a
+      >
+      <span class="eyebrow">Superadmin</span>
+      <h1>Contas e permissões</h1>
+    </div>
+  </header>
+
+  <dl class="card legend">
+    @for (r of roles; track r.role) {
+      <div>
+        <dt>{{ r.label }}</dt>
+        <dd class="muted">{{ r.text }}</dd>
+      </div>
+    }
+  </dl>
+
+  <div class="card list">
+    <div class="filters">
+      <form class="search" role="search" (submit)="applySearch($event, term.value)">
+        <div class="field">
+          <label for="term">Nome ou e-mail</label>
+          <input #term id="term" type="search" class="input" />
+        </div>
+        <button type="submit" class="btn btn-soft">
+          <span class="icon" aria-hidden="true">search</span> Buscar
+        </button>
+      </form>
+      <div class="field">
+        <label for="role">Mostrar</label>
+        <select #filter id="role" class="select" (change)="filterByRole(filter.value)">
+          <option value="">Todas as contas</option>
+          <option value="superAdmin">Superadmin</option>
+          <option value="admin">Admins</option>
+          <option value="moderator">Moderadores</option>
+          <option value="member">Usuários</option>
+        </select>
+      </div>
+    </div>
+
+    @if (accounts.isLoading() && !accounts.hasValue()) {
+      @for (i of [1, 2, 3]; track i) {
+        <div class="skeleton row-skeleton"></div>
+      }
+    } @else if (accounts.error()) {
+      <app-empty-state
+        icon="cloud_off"
+        title="Não conseguimos carregar as contas"
+        description="Tente novamente em instantes."
+      >
+        <button type="button" class="btn btn-soft btn-sm" (click)="accounts.reload()">
+          Tentar de novo
+        </button>
+      </app-empty-state>
+    } @else if (safeValue(accounts)?.items?.length) {
+      <ul>
+        @for (a of safeValue(accounts)!.items; track a.id) {
+          <li class="account">
+            <div class="info">
+              <strong>{{ a.displayName }}</strong>
+              <span class="muted">{{ a.email }}</span>
+              <small class="muted">Desde {{ a.createdAt | date: 'dd/MM/y' }}</small>
+            </div>
+
+            @if (a.isBlocked) {
+              <span class="chip blocked">Bloqueada</span>
+            }
+
+            @if (a.role === 'superAdmin') {
+              <span class="chip">{{ roleLabel(a.role) }}</span>
+            } @else {
+              <select
+                #select
+                class="select role"
+                [attr.aria-label]="'Permissão de ' + a.displayName"
+                [disabled]="savingId() === a.id"
+                (change)="changeRole(a, select)"
+              >
+                @for (r of roles; track r.role) {
+                  <option [value]="r.role" [selected]="r.role === a.role">{{ r.label }}</option>
+                }
+              </select>
+              <button
+                type="button"
+                class="btn btn-sm"
+                [class.btn-danger]="!a.isBlocked"
+                [class.btn-ghost]="a.isBlocked"
+                [disabled]="savingId() === a.id"
+                [attr.aria-label]="(a.isBlocked ? 'Desbloquear ' : 'Bloquear ') + a.displayName"
+                (click)="toggleBlocked(a)"
+              >
+                {{ a.isBlocked ? 'Desbloquear' : 'Bloquear' }}
+              </button>
+            }
+          </li>
+        }
+      </ul>
+
+      @if (pageCount() > 1) {
+        <nav class="pages" aria-label="Páginas">
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            [disabled]="page() === 1"
+            (click)="page.set(page() - 1)"
+          >
+            Anterior
+          </button>
+          <span>Página {{ page() }} de {{ pageCount() }}</span>
+          <button
+            type="button"
+            class="btn btn-ghost btn-sm"
+            [disabled]="page() >= pageCount()"
+            (click)="page.set(page() + 1)"
+          >
+            Próxima
+          </button>
+        </nav>
+      }
+    } @else {
+      <app-empty-state icon="search_off" title="Nenhuma conta encontrada" />
+    }
+  </div>
+</section>

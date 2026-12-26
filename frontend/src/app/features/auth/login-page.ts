@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { problemMessage } from '../../core/api/problem';
 import { AuthStore } from '../../core/auth/auth-store';
 import { ToastService } from '../../core/toast/toast-service';
 
 @Component({
   selector: 'app-login-page',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './login-page.html',
   styleUrl: './login-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -55,6 +55,6 @@ export class LoginPage {
   /** Evita open redirect: só aceita caminhos internos. */
   private safeReturnUrl(): string {
     const url = this.returnUrl();
-    return url?.startsWith('/') && !url.startsWith('//') ? url : '/painel';
+    return url?.startsWith('/') && !url.startsWith('//') ? url : this.auth.homePath();
   }
 }
