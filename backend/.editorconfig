@@ -1,0 +1,24 @@
+root = true
+
+[*]
+indent_style = space
+insert_final_newline = true
+trim_trailing_whitespace = true
+charset = utf-8
+
+[*.cs]
+indent_size = 4
+csharp_style_namespace_declarations = file_scoped:warning
+csharp_prefer_braces = when_multiline:silent
+dotnet_sort_system_directives_first = true
+
+# Nomes de testes no padrão Metodo_Cenario_Resultado
+[tests/**/*.cs]
+dotnet_diagnostic.CA1707.severity = none
+
+# Código gerado pelo EF Core não passa pelos analisadores
+[**/Migrations/*.cs]
+generated_code = true
+
+[*.{json,csproj,props,slnx,yml,yaml,bicep}]
+indent_size = 2

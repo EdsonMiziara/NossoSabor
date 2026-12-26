@@ -1,0 +1,177 @@
+:host {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: block;
+  transition: border-color 0.3s;
+  border-bottom: 1px solid transparent;
+}
+
+:host(.scrolled) {
+  border-bottom-color: var(--line);
+
+  /* Em uma camada à parte: no próprio header, o backdrop-filter prenderia o menu do celular dentro dele. */
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: saturate(1.4) blur(14px);
+  }
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: var(--header-height);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+
+  img {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+  }
+
+  em {
+    color: var(--primary);
+    font-style: italic;
+  }
+}
+
+.nav {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 4px;
+
+  > a {
+    position: relative;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    font-weight: 500;
+    color: var(--ink-soft);
+    transition:
+      color 0.2s,
+      background 0.2s;
+
+    &:hover {
+      color: var(--ink);
+      background: var(--surface);
+    }
+
+    &.active {
+      color: var(--ink);
+      font-weight: 700;
+
+      &::after {
+        content: '';
+        position: absolute;
+        left: 50%;
+        bottom: 2px;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--primary);
+        transform: translateX(-50%);
+      }
+    }
+  }
+}
+
+.nav-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.menu-toggle {
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg-elevated);
+  cursor: pointer;
+}
+
+.backdrop {
+  display: none;
+}
+
+@media (max-width: 860px) {
+  .menu-toggle {
+    display: grid;
+    position: relative;
+    z-index: 2;
+  }
+
+  .nav {
+    position: fixed;
+    inset: 0 0 0 auto;
+    z-index: 1;
+    width: min(320px, 86vw);
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: calc(var(--header-height) + 16px) 20px 24px;
+    background: var(--bg-elevated);
+    box-shadow: var(--shadow-lg);
+    transform: translateX(100%);
+    transition: transform 0.35s var(--ease);
+    visibility: hidden;
+
+    &.open {
+      transform: none;
+      visibility: visible;
+    }
+
+    > a {
+      padding: 14px 16px;
+      font-size: 1.05rem;
+
+      &.active::after {
+        left: 4px;
+        top: 50%;
+        bottom: auto;
+        transform: translateY(-50%);
+      }
+    }
+  }
+
+  .nav-actions {
+    flex-direction: column;
+    margin: 16px 0 0;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+
+    .btn {
+      width: 100%;
+    }
+  }
+
+  .backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgb(0 0 0 / 30%);
+    animation: fade 0.2s;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}

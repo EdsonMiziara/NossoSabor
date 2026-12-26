@@ -1,0 +1,77 @@
+name: API
+
+on:
+  push:
+    branches: [main]
+    paths: ['backend/**', '.github/workflows/api.yml']
+  pull_request:
+    paths: ['backend/**', '.github/workflows/api.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '10.0.x'
+
+      - run: dotnet restore
+      - run: dotnet format --verify-no-changes --no-restore
+      - run: dotnet build --no-restore -c Release
+      - run: dotnet test --no-build -c Release
+
+      - run: dotnet publish src/NossoSabor.Api -c Release --no-build -o ${{ runner.temp }}/api
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api
+          path: ${{ runner.temp }}/api
+          retention-days: 7
+
+  deploy:
+    # Só a main publica, e só depois que o Azure estiver configurado (veja o README).
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AZURE_API_APP_NAME != ''
+    needs: build
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      id-token: write # login no Azure via OIDC
+    concurrency:
+      group: deploy-api
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: api
+          path: api
+
+      - uses: azure/login@dd104cccd42cbd608de2c6d3d0c5822097a29b4e # v3.1.1
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - uses: azure/webapps-deploy@02a81bead70021f5284939794bcec79c271ab383 # v3.0.8
+        id: deploy
+        with:
+          app-name: ${{ vars.AZURE_API_APP_NAME }}
+          package: api
+
+      # /api/stats lê o banco: prova que a API subiu e que o acesso ao SQL funciona.
+      # A espera é longa porque, no plano gratuito, a API e o banco podem estar dormindo.
+      - name: Conferir se a API responde
+        env:
+          APP_URL: ${{ steps.deploy.outputs.webapp-url }}
+        run: |
+          curl --fail --silent --show-error --max-time 60 \
+            --retry 10 --retry-delay 15 --retry-all-errors \
+            "${APP_URL%/}/api/stats"

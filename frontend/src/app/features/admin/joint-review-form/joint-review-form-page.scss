@@ -1,0 +1,14 @@
+@use '../admin-shared';
+
+.narrow {
+  max-width: 820px;
+}
+
+.load-error {
+  padding: 24px;
+}
+
+.loading {
+  height: 480px;
+  border-radius: var(--radius);
+}

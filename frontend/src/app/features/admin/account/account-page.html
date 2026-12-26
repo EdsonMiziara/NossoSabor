@@ -1,0 +1,193 @@
+<section class="container admin-page narrow">
+  <header class="admin-header">
+    <div>
+      @if (auth.canEditRestaurants()) {
+        <a routerLink="/painel" class="back"
+          ><span class="icon" aria-hidden="true">arrow_back</span> Painel</a
+        >
+      }
+      <span class="eyebrow">Minha conta</span>
+      <h1>{{ auth.user()?.displayName }}</h1>
+      <p class="muted">{{ auth.user()?.email }}</p>
+      @if (auth.user(); as user) {
+        <span class="chip">{{ roleLabel(user.role) }}</span>
+      }
+    </div>
+  </header>
+
+  <form class="card form-card" [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
+    <h2 class="form-section-title">Meu perfil</h2>
+    @if (auth.canPublish()) {
+      <p class="muted">Aparece na página Sobre nós e junto das suas avaliações.</p>
+    }
+
+    @if (auth.canEditRestaurants()) {
+      <div class="field">
+        <span class="label">Foto</span>
+        <app-image-upload class="square" description="Sua foto" formControlName="avatarUrl" />
+      </div>
+    }
+
+    <div class="row">
+      <div class="field">
+        <label for="displayName">Nome *</label>
+        <input id="displayName" class="input" formControlName="displayName" autocomplete="name" />
+        @if (invalid('displayName')) {
+          <span class="error">Informe seu nome (até 80 caracteres).</span>
+        }
+      </div>
+      <div class="field">
+        <label for="title">Título</label>
+        <input
+          id="title"
+          class="input"
+          formControlName="title"
+          placeholder="Ex.: Especialista em sobremesas"
+        />
+        @if (invalid('title')) {
+          <span class="error">Use até 80 caracteres.</span>
+        }
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="bio">Biografia</label>
+      <textarea id="bio" class="textarea" formControlName="bio"></textarea>
+      @if (invalid('bio')) {
+        <span class="error">Use até 600 caracteres.</span>
+      }
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="favoriteCuisine">Culinária favorita</label>
+        <input id="favoriteCuisine" class="input" formControlName="favoriteCuisine" />
+        @if (invalid('favoriteCuisine')) {
+          <span class="error">Use até 80 caracteres.</span>
+        }
+      </div>
+      <div class="field">
+        <label for="favoriteDish">Prato favorito</label>
+        <input id="favoriteDish" class="input" formControlName="favoriteDish" />
+        @if (invalid('favoriteDish')) {
+          <span class="error">Use até 80 caracteres.</span>
+        }
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="instagramUrl">Instagram</label>
+      <input
+        id="instagramUrl"
+        type="url"
+        class="input"
+        formControlName="instagramUrl"
+        placeholder="https://instagram.com/seu-perfil"
+      />
+      @if (invalid('instagramUrl')) {
+        <span class="error">Informe o endereço completo, começando com https://.</span>
+      }
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn" [disabled]="savingProfile()">
+        {{ savingProfile() ? 'Salvando…' : 'Salvar perfil' }}
+      </button>
+    </div>
+  </form>
+
+  <form class="card form-card" [formGroup]="emailForm" (ngSubmit)="saveEmail()" novalidate>
+    <h2 class="form-section-title">Trocar e-mail</h2>
+    <p class="muted">Você passa a entrar com o e-mail novo. Confira bem antes de salvar.</p>
+
+    <div class="row">
+      <div class="field">
+        <label for="newEmail">Novo e-mail</label>
+        <input
+          id="newEmail"
+          type="email"
+          class="input"
+          formControlName="newEmail"
+          autocomplete="email"
+        />
+        @if (emailForm.controls.newEmail.touched && emailForm.controls.newEmail.invalid) {
+          <span class="error">Informe um e-mail válido.</span>
+        }
+      </div>
+      <div class="field">
+        <label for="emailPassword">Sua senha</label>
+        <input
+          id="emailPassword"
+          type="password"
+          class="input"
+          formControlName="currentPassword"
+          autocomplete="current-password"
+        />
+        @if (
+          emailForm.controls.currentPassword.touched && emailForm.controls.currentPassword.invalid
+        ) {
+          <span class="error">Informe sua senha.</span>
+        }
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn" [disabled]="savingEmail()">
+        {{ savingEmail() ? 'Salvando…' : 'Alterar e-mail' }}
+      </button>
+    </div>
+  </form>
+
+  <form class="card form-card" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <h2 class="form-section-title">Trocar senha</h2>
+
+    <div class="field">
+      <label for="currentPassword">Senha atual</label>
+      <input
+        id="currentPassword"
+        type="password"
+        class="input"
+        formControlName="currentPassword"
+        autocomplete="current-password"
+      />
+    </div>
+
+    <div class="row">
+      <div class="field">
+        <label for="newPassword">Nova senha</label>
+        <input
+          id="newPassword"
+          type="password"
+          class="input"
+          formControlName="newPassword"
+          autocomplete="new-password"
+        />
+        <span class="hint">Pelo menos {{ minLength }} caracteres.</span>
+        @if (form.controls.newPassword.touched && form.controls.newPassword.invalid) {
+          <span class="error">A senha precisa ter pelo menos {{ minLength }} caracteres.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="confirmPassword">Confirmar nova senha</label>
+        <input
+          id="confirmPassword"
+          type="password"
+          class="input"
+          formControlName="confirmPassword"
+          autocomplete="new-password"
+        />
+        @if (form.controls.confirmPassword.touched && form.hasError('mismatch')) {
+          <span class="error">As senhas não conferem.</span>
+        }
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn" [disabled]="saving()">
+        <span class="icon" aria-hidden="true">lock_reset</span>
+        {{ saving() ? 'Salvando…' : 'Alterar senha' }}
+      </button>
+    </div>
+  </form>
+</section>

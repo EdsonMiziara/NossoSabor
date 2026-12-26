@@ -1,0 +1,162 @@
+<!-- ===== Hero ===== -->
+<section class="hero container">
+  <div class="hero-text fade-up">
+    <span class="eyebrow"
+      ><span class="icon" aria-hidden="true">location_on</span> Uberaba & região</span
+    >
+    <h1>Comer bem é a nossa forma favorita de <em>colecionar memórias</em>.</h1>
+    <p class="lead">
+      Somos um casal que adora descobrir novos sabores. Aqui contamos, com sinceridade e carinho,
+      como foi cada visita, e damos as nossas notas.
+    </p>
+    <div class="cta">
+      <a routerLink="/restaurantes" class="btn">
+        Explorar restaurantes <span class="icon" aria-hidden="true">arrow_forward</span>
+      </a>
+      <a routerLink="/sobre" class="btn btn-ghost">Quem somos</a>
+    </div>
+  </div>
+
+  <div class="hero-media fade-up">
+    <div class="arch">
+      <img ngSrc="images/nos.webp" alt="O casal do Nosso Sabor" width="500" height="750" priority />
+    </div>
+    @if (safeValue(stats); as s) {
+      @if (s.averageRating != null) {
+        <div class="badge badge-rating">
+          <span class="icon filled" aria-hidden="true">star</span>
+          <div>
+            <strong>{{ s.averageRating | rating }}</strong>
+            <small>nota média</small>
+          </div>
+        </div>
+      }
+      <div class="badge badge-count">
+        <span class="icon" aria-hidden="true">restaurant_menu</span>
+        <div>
+          <strong>{{ s.restaurantCount }}</strong>
+          <small>{{ s.restaurantCount === 1 ? 'lugar visitado' : 'lugares visitados' }}</small>
+        </div>
+      </div>
+    }
+  </div>
+</section>
+
+<!-- ===== Números ===== -->
+@if (safeValue(stats); as s) {
+  <section class="container">
+    <dl class="stats card">
+      <div>
+        <dt>Restaurantes visitados</dt>
+        <dd>{{ s.restaurantCount }}</dd>
+      </div>
+      <div>
+        <dt>Já avaliados</dt>
+        <dd>{{ s.reviewedCount }}</dd>
+      </div>
+      <div>
+        <dt>Média das notas</dt>
+        <dd>
+          {{ s.averageRating | rating }}
+          <span class="icon filled star" aria-hidden="true">star</span>
+        </dd>
+      </div>
+      <div>
+        <dt>Culinária favorita</dt>
+        <dd class="text">{{ s.favoriteCuisine ?? '–' }}</dd>
+      </div>
+    </dl>
+  </section>
+}
+
+<!-- ===== Avaliações recentes ===== -->
+<section class="section container">
+  <header class="section-header">
+    <div>
+      <span class="eyebrow">Diário de bordo</span>
+      <h2>Visitas recentes</h2>
+    </div>
+    <a routerLink="/restaurantes" class="btn btn-ghost btn-sm"
+      >Ver todos <span class="icon" aria-hidden="true">arrow_forward</span></a
+    >
+  </header>
+
+  @if (recent.isLoading()) {
+    <div class="grid">
+      @for (i of [1, 2, 3]; track i) {
+        <div class="skeleton card-skeleton"></div>
+      }
+    </div>
+  } @else if (recent.error()) {
+    <app-empty-state
+      icon="cloud_off"
+      title="Não conseguimos carregar agora"
+      description="Tente novamente em instantes."
+    >
+      <button class="btn btn-soft btn-sm" (click)="recent.reload()">Tentar de novo</button>
+    </app-empty-state>
+  } @else {
+    @let items = safeValue(recent)?.items ?? [];
+    @if (items.length) {
+      <div class="grid">
+        @for (restaurant of items; track restaurant.id; let first = $first) {
+          <app-restaurant-card
+            [restaurant]="restaurant"
+            [featured]="first"
+            [class.featured]="first"
+          />
+        }
+      </div>
+    } @else {
+      <app-empty-state
+        title="Ainda não temos visitas"
+        description="A primeira avaliação está saindo do forno."
+      />
+    }
+  }
+</section>
+
+<!-- ===== Ranking ===== -->
+@if (ranked().length) {
+  <section class="section ranking-section">
+    <div class="container">
+      <header class="section-header">
+        <div>
+          <span class="eyebrow">Os queridinhos</span>
+          <h2>Mais bem avaliados</h2>
+        </div>
+      </header>
+
+      <ol class="ranking">
+        @for (r of ranked(); track r.id; let i = $index) {
+          <li>
+            <a [routerLink]="['/restaurantes', r.slug]" class="rank-item">
+              <span class="position">{{ i + 1 }}</span>
+              @if (r.coverImageUrl | imageUrl; as src) {
+                <img [ngSrc]="src" [alt]="r.name" width="72" height="72" />
+              }
+              <div class="rank-info">
+                <h3>{{ r.name }}</h3>
+                <span class="muted">{{ r.cuisine }}</span>
+              </div>
+              <app-star-rating [value]="r.averageRating" [showValue]="true" />
+            </a>
+          </li>
+        }
+      </ol>
+    </div>
+  </section>
+}
+
+<!-- ===== Chamada ===== -->
+<section class="section container">
+  <div class="cta-band">
+    <div>
+      <h2>Tem um lugar que a gente precisa conhecer?</h2>
+      <p>Mande a sua indicação. Adoramos uma boa dica!</p>
+    </div>
+    <a routerLink="/contato" class="btn"
+      >Indicar um restaurante <span class="icon" aria-hidden="true">send</span></a
+    >
+  </div>
+</section>

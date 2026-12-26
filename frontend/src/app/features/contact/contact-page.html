@@ -1,0 +1,90 @@
+<section class="container page">
+  <header class="intro">
+    <span class="eyebrow">Fale com a gente</span>
+    <h1>Entre em contato</h1>
+    <p class="muted">Indicações de restaurantes, parcerias ou só um oi. A gente responde!</p>
+  </header>
+
+  <div class="grid">
+    <div class="card panel">
+      <div class="panel-head">
+        <span class="icon badge" aria-hidden="true">mail</span>
+        <div>
+          <h2>Mande um e-mail</h2>
+          <p class="muted">Respondemos em até dois dias.</p>
+        </div>
+      </div>
+
+      @if (sent()) {
+        <div class="success">
+          <span class="icon filled" aria-hidden="true">mark_email_read</span>
+          <p><strong>Mensagem enviada!</strong> Obrigado pelo contato.</p>
+          <button class="btn btn-ghost btn-sm" (click)="sent.set(false)">Enviar outra</button>
+        </div>
+      } @else {
+        <form [formGroup]="emailForm" (ngSubmit)="sendEmail()" novalidate>
+          <div class="field">
+            <label for="nome">Seu nome</label>
+            <input id="nome" class="input" formControlName="nome" autocomplete="name" />
+            @if (emailForm.controls.nome.touched && emailForm.controls.nome.invalid) {
+              <span class="error">Conte pra gente como te chamar.</span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="email">Seu e-mail</label>
+            <input
+              id="email"
+              type="email"
+              class="input"
+              formControlName="email"
+              autocomplete="email"
+            />
+            @if (emailForm.controls.email.touched && emailForm.controls.email.invalid) {
+              <span class="error">Informe um e-mail válido.</span>
+            }
+          </div>
+
+          <div class="field">
+            <label for="mensagem">Mensagem</label>
+            <textarea id="mensagem" class="textarea" rows="4" formControlName="mensagem"></textarea>
+            @if (emailForm.controls.mensagem.touched && emailForm.controls.mensagem.invalid) {
+              <span class="error">Escreva sua mensagem.</span>
+            }
+          </div>
+
+          <button type="submit" class="btn" [disabled]="sending()">
+            {{ sending() ? 'Enviando…' : 'Enviar e-mail' }}
+            <span class="icon" aria-hidden="true">send</span>
+          </button>
+        </form>
+      }
+    </div>
+
+    <div class="card panel whatsapp">
+      <div class="panel-head">
+        <span class="icon badge" aria-hidden="true">chat</span>
+        <div>
+          <h2>Chame no WhatsApp</h2>
+          <p class="muted">Mais rápido para uma dica de última hora.</p>
+        </div>
+      </div>
+
+      <form [formGroup]="whatsappForm" (ngSubmit)="openWhatsapp()" novalidate>
+        <div class="field">
+          <label for="msgWhats">Mensagem</label>
+          <textarea
+            id="msgWhats"
+            class="textarea"
+            rows="4"
+            formControlName="text"
+            placeholder="Oi! Vocês precisam conhecer o…"
+          ></textarea>
+        </div>
+        <button type="submit" class="btn" [disabled]="whatsappForm.invalid">
+          Iniciar conversa <span class="icon" aria-hidden="true">open_in_new</span>
+        </button>
+      </form>
+    </div>
+  </div>
+</section>
