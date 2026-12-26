@@ -47,6 +47,24 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/register-page').then((m) => m.RegisterPage),
   },
   {
+    path: 'esqueci-a-senha',
+    title: `Esqueci minha senha · ${TITLE}`,
+    loadComponent: () =>
+      import('./features/auth/forgot-password-page').then((m) => m.ForgotPasswordPage),
+  },
+  {
+    path: 'nova-senha',
+    title: `Nova senha · ${TITLE}`,
+    loadComponent: () =>
+      import('./features/auth/reset-password-page').then((m) => m.ResetPasswordPage),
+  },
+  {
+    path: 'confirmar-email',
+    title: `Confirmar e-mail · ${TITLE}`,
+    loadComponent: () =>
+      import('./features/auth/confirm-email-page').then((m) => m.ConfirmEmailPage),
+  },
+  {
     path: 'painel',
     canActivate: [authGuard],
     loadChildren: () => import('./features/admin/admin.routes').then((m) => m.ADMIN_ROUTES),

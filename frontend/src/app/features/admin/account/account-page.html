@@ -15,6 +15,23 @@
     </div>
   </header>
 
+  @if (auth.user()?.emailConfirmed === false) {
+    <div class="card confirm">
+      <p>
+        <strong>Seu e-mail ainda não foi confirmado.</strong> Abra o link que enviamos ou peça
+        outro.
+      </p>
+      <button
+        type="button"
+        class="btn btn-soft btn-sm"
+        [disabled]="sendingLink()"
+        (click)="resendConfirmation()"
+      >
+        {{ sendingLink() ? 'Enviando…' : 'Enviar link' }}
+      </button>
+    </div>
+  }
+
   <form class="card form-card" [formGroup]="profileForm" (ngSubmit)="saveProfile()" novalidate>
     <h2 class="form-section-title">Meu perfil</h2>
     @if (auth.canPublish()) {
@@ -98,7 +115,7 @@
 
   <form class="card form-card" [formGroup]="emailForm" (ngSubmit)="saveEmail()" novalidate>
     <h2 class="form-section-title">Trocar e-mail</h2>
-    <p class="muted">Você passa a entrar com o e-mail novo. Confira bem antes de salvar.</p>
+    <p class="muted">Você passa a entrar com o e-mail novo.</p>
 
     <div class="row">
       <div class="field">

@@ -16,6 +16,7 @@ describe('AuthStore', () => {
     user: {
       id: '1',
       email: 'edson@nossosabor.dev',
+      emailConfirmed: true,
       displayName: 'Edson',
       avatarUrl: null,
       role: 'admin',

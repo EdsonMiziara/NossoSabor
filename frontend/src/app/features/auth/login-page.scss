@@ -49,12 +49,23 @@ h1 {
 .switch {
   margin-top: 24px;
   font-size: 0.95rem;
+}
 
-  a {
-    color: var(--primary);
-    font-weight: 600;
-    text-decoration: underline;
-  }
+.switch a,
+.link {
+  color: var(--primary);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.link {
+  justify-self: end;
+  font-size: 0.9rem;
+}
+
+.action {
+  width: 100%;
+  margin-top: 24px;
 }
 
 form {

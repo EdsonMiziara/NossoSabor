@@ -3,7 +3,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { catchError, map, Observable, of, tap } from 'rxjs';
 import { API_URL } from '../api/api-url';
-import { AuthResult, Profile, User } from '../models';
+import { AuthResult, EmailConfirmation, Profile, User } from '../models';
 
 const STORAGE_KEY = 'nosso-sabor.session';
 
@@ -57,6 +57,35 @@ export class AuthStore {
     return this.http
       .post<AuthResult>(`${this.apiUrl}/api/auth/change-email`, { currentPassword, newEmail })
       .pipe(tap((result) => this.setSession(result)));
+  }
+
+  /** Envia de novo o link de confirmação para quem está logado. */
+  resendConfirmation(): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/api/auth/resend-confirmation`, null);
+  }
+
+  /** O link pode ser aberto sem login ou com outra conta: a sessão daqui é só atualizada. */
+  confirmEmail(code: string): Observable<EmailConfirmation> {
+    return this.http
+      .post<EmailConfirmation>(`${this.apiUrl}/api/auth/confirm-email`, { code })
+      .pipe(
+        tap(({ emailChanged }) => {
+          // A troca de e-mail encerra as sessões da conta.
+          if (emailChanged) this.clearSession();
+          else if (this.isAuthenticated()) this.refreshUser().subscribe();
+        }),
+      );
+  }
+
+  forgotPassword(email: string): Observable<void> {
+    return this.http.post<void>(`${this.apiUrl}/api/auth/forgot-password`, { email });
+  }
+
+  /** A troca encerra todas as sessões da conta, inclusive a deste aparelho. */
+  resetPassword(code: string, newPassword: string): Observable<void> {
+    return this.http
+      .post<void>(`${this.apiUrl}/api/auth/reset-password`, { code, newPassword })
+      .pipe(tap(() => this.clearSession()));
   }
 
   updateProfile(profile: Profile): Observable<User> {

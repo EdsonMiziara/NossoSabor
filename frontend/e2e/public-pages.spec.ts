@@ -31,6 +31,9 @@ for (const colorScheme of ['light', 'dark'] as const) {
     `/restaurantes/${festa.slug}`,
     '/entrar',
     '/criar-conta',
+    '/esqueci-a-senha',
+    '/nova-senha#codigo',
+    '/confirmar-email#codigo',
   ]) {
     test(`${path} segue as regras de acessibilidade WCAG A/AA (${colorScheme})`, async ({
       page,

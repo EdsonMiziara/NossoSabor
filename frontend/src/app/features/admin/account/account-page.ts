@@ -6,29 +6,14 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import {
-  AbstractControl,
-  NonNullableFormBuilder,
-  ReactiveFormsModule,
-  ValidationErrors,
-  Validators,
-} from '@angular/forms';
+import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { problemMessage } from '../../../core/api/problem';
 import { Profile, roleLabel } from '../../../core/models';
 import { AuthStore } from '../../../core/auth/auth-store';
+import { MIN_PASSWORD_LENGTH, passwordsMatch } from '../../../core/auth/password-rules';
 import { ToastService } from '../../../core/toast/toast-service';
 import { ImageUpload } from '../image-upload/image-upload';
-
-const MIN_PASSWORD_LENGTH = 8;
-
-function passwordsMatch(group: AbstractControl): ValidationErrors | null {
-  const { newPassword, confirmPassword } = group.value as {
-    newPassword: string;
-    confirmPassword: string;
-  };
-  return newPassword === confirmPassword ? null : { mismatch: true };
-}
 
 @Component({
   selector: 'app-account-page',
@@ -48,6 +33,7 @@ export class AccountPage {
 
   protected readonly savingProfile = signal(false);
   protected readonly savingEmail = signal(false);
+  protected readonly sendingLink = signal(false);
 
   protected readonly profileForm = this.fb.group({
     avatarUrl: this.fb.control<string | null>(null),
@@ -131,10 +117,29 @@ export class AccountPage {
       next: ({ user }) => {
         this.savingEmail.set(false);
         this.emailForm.reset();
-        this.toast.success(`Pronto! Agora você entra com ${user.email}.`);
+        // Com o envio de e-mails ligado, a API só troca depois que a pessoa abre o link.
+        this.toast.success(
+          user.email === newEmail.trim().toLowerCase()
+            ? `Pronto! Agora você entra com ${user.email}.`
+            : `Enviamos um link para ${newEmail.trim()}. O e-mail muda quando você abrir.`,
+        );
       },
       error: (error: unknown) => {
         this.savingEmail.set(false);
+        this.toast.error(problemMessage(error));
+      },
+    });
+  }
+
+  protected resendConfirmation(): void {
+    this.sendingLink.set(true);
+    this.auth.resendConfirmation().subscribe({
+      next: () => {
+        this.sendingLink.set(false);
+        this.toast.success('Link enviado! Confira também a caixa de spam.');
+      },
+      error: (error: unknown) => {
+        this.sendingLink.set(false);
         this.toast.error(problemMessage(error));
       },
     });

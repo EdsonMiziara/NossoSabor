@@ -16,7 +16,13 @@ export interface Profile {
 export interface User extends Profile {
   id: string;
   email: string;
+  emailConfirmed: boolean;
   role: UserRole;
+}
+
+export interface EmailConfirmation {
+  /** Era uma troca de e-mail: o login agora é com o endereço novo. */
+  emailChanged: boolean;
 }
 
 /** Perfil público de quem publica no site. */
@@ -28,6 +34,7 @@ export interface Author extends Profile {
 export interface Account {
   id: string;
   email: string;
+  emailConfirmed: boolean;
   displayName: string;
   role: UserRole;
   isBlocked: boolean;

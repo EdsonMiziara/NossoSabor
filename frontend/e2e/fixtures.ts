@@ -26,6 +26,7 @@ export const session = {
   user: {
     id: 'autor-ana',
     email: 'ana@exemplo.com',
+    emailConfirmed: true,
     displayName: 'Ana',
     role: 'admin',
     avatarUrl: null,

@@ -1,0 +1,37 @@
+<section class="container page">
+  <div class="card login fade-up">
+    <img src="images/logo.webp" alt="" width="64" height="64" class="logo" />
+
+    @if (result(); as done) {
+      <h1>E-mail confirmado</h1>
+      @if (done.emailChanged) {
+        <p class="muted" role="status">A partir de agora, entre com o e-mail novo.</p>
+        <a routerLink="/entrar" class="btn action">Entrar</a>
+      } @else {
+        <p class="muted" role="status">Obrigado! Sua conta está completa.</p>
+        <a routerLink="/" class="btn action">Ir para o site</a>
+      }
+    } @else if (code(); as code) {
+      <h1>Confirmar e-mail</h1>
+      <p class="muted">Falta só um clique para confirmar que este e-mail é seu.</p>
+
+      @if (error()) {
+        <p class="notice" role="alert">
+          <span class="icon" aria-hidden="true">error</span>
+          <span
+            >{{ error() }} Se você já confirmou antes, está tudo certo. Para receber outro link,
+            entre e abra <a routerLink="/painel/conta" class="link">sua conta</a>.</span
+          >
+        </p>
+      }
+
+      <button type="button" class="btn action" [disabled]="submitting()" (click)="confirm(code)">
+        {{ submitting() ? 'Confirmando…' : 'Confirmar' }}
+      </button>
+    } @else {
+      <h1>Link incompleto</h1>
+      <p class="muted">Abra o link do e-mail de novo ou peça outro na sua conta.</p>
+      <a routerLink="/painel/conta" class="btn action">Ir para a minha conta</a>
+    }
+  </div>
+</section>

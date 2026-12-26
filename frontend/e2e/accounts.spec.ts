@@ -17,6 +17,7 @@ const account = (id: string, displayName: string, role: string, isBlocked = fals
   id,
   displayName,
   email: `${id}@exemplo.com`,
+  emailConfirmed: id !== 'davi',
   role,
   isBlocked,
   createdAt: '2026-12-01T12:00:00Z',
@@ -163,6 +164,96 @@ test('trocar o e-mail pede a senha e mostra o e-mail novo', async ({ page }) => 
   await page.getByRole('button', { name: 'Alterar e-mail' }).click();
   await expect(page.getByText('Agora você entra com nova@exemplo.com.')).toBeVisible();
 });
+
+test('com o envio de e-mails ligado, o e-mail só muda depois de abrir o link', async ({ page }) => {
+  await openAs(page, 'member');
+  await page.route(`${SAMPLE_API_URL}/api/auth/change-email`, (route) =>
+    route.fulfill({ json: { ...session, user: userWithRole('member') } }),
+  );
+  await page.goto('/painel/conta');
+  await page.getByLabel('Novo e-mail').fill('nova@exemplo.com');
+  await page.getByLabel('Sua senha').fill('senha-de-teste');
+  await page.getByRole('button', { name: 'Alterar e-mail' }).click();
+
+  await expect(page.getByText('Enviamos um link para nova@exemplo.com.')).toBeVisible();
+  await expect(page.getByText('ana@exemplo.com')).toBeVisible();
+});
+
+test('quem não confirmou o e-mail pode pedir outro link', async ({ page }) => {
+  const user = { ...userWithRole('member'), emailConfirmed: false };
+  await signIn(page, user);
+  await mockApi(page, user);
+  await page.route(`${SAMPLE_API_URL}/api/auth/resend-confirmation`, (route) =>
+    route.fulfill({ status: 204 }),
+  );
+  await page.goto('/painel/conta');
+  await page.getByRole('button', { name: 'Enviar link' }).click();
+  await expect(page.getByText('Link enviado!')).toBeVisible();
+});
+
+test('esqueci minha senha não diz se a conta existe', async ({ page }) => {
+  await page.route(`${SAMPLE_API_URL}/api/auth/forgot-password`, (route) =>
+    route.fulfill({ status: 204 }),
+  );
+  await page.goto('/entrar');
+  await page.getByRole('link', { name: 'Esqueci minha senha' }).click();
+  await page.getByLabel('E-mail da conta').fill('ana@exemplo.com');
+  const forgot = page.waitForRequest(`${SAMPLE_API_URL}/api/auth/forgot-password`);
+  await page.getByRole('button', { name: 'Enviar link' }).click();
+  expect((await forgot).postDataJSON()).toEqual({ email: 'ana@exemplo.com' });
+  await expect(page.getByText('Se houver uma conta com ana@exemplo.com')).toBeVisible();
+});
+
+test('o link do e-mail cria uma senha nova e leva para o login', async ({ page }) => {
+  await page.route(`${SAMPLE_API_URL}/api/auth/reset-password`, (route) =>
+    route.fulfill({ status: 204 }),
+  );
+  await page.goto('/nova-senha#codigo-do-link');
+  await page.getByLabel('Nova senha', { exact: true }).fill('senha-nova-de-teste');
+  await page.getByLabel('Confirmar nova senha').fill('outra');
+  await page.getByRole('button', { name: 'Salvar nova senha' }).click();
+  await expect(page.getByText('As senhas não conferem.')).toBeVisible();
+
+  await page.getByLabel('Confirmar nova senha').fill('senha-nova-de-teste');
+  const reset = page.waitForRequest(`${SAMPLE_API_URL}/api/auth/reset-password`);
+  await page.getByRole('button', { name: 'Salvar nova senha' }).click();
+  expect((await reset).postDataJSON()).toEqual({
+    code: 'codigo-do-link',
+    newPassword: 'senha-nova-de-teste',
+  });
+  await expect(page).toHaveURL(/\/entrar$/);
+});
+
+test('um link vencido explica o que fazer', async ({ page }) => {
+  await page.route(`${SAMPLE_API_URL}/api/auth/confirm-email`, (route) =>
+    route.fulfill({ status: 400, json: { title: 'Este link não vale mais. Peça um novo.' } }),
+  );
+  await page.goto('/confirmar-email#vencido');
+  await page.getByRole('button', { name: 'Confirmar' }).click();
+  await expect(page.getByText('Este link não vale mais.')).toBeVisible();
+
+  await page.goto('/nova-senha');
+  await expect(page.getByRole('heading', { name: 'Link incompleto' })).toBeVisible();
+});
+
+for (const emailChanged of [false, true]) {
+  test(`confirmar o e-mail ${emailChanged ? 'trocado pede para entrar de novo' : 'mantém a sessão'}`, async ({
+    page,
+  }) => {
+    await openAs(page, 'member');
+    await page.route(`${SAMPLE_API_URL}/api/auth/confirm-email`, (route) =>
+      route.fulfill({ json: { emailChanged } }),
+    );
+    await page.goto('/confirmar-email#codigo');
+    const confirm = page.waitForRequest(`${SAMPLE_API_URL}/api/auth/confirm-email`);
+    await page.getByRole('button', { name: 'Confirmar' }).click();
+    expect((await confirm).postDataJSON()).toEqual({ code: 'codigo' });
+    await expect(page.getByRole('heading', { name: 'E-mail confirmado' })).toBeVisible();
+
+    await page.goto('/painel/conta');
+    await expect(page).toHaveURL(emailChanged ? /\/entrar/ : /\/painel\/conta$/);
+  });
+}
 
 test('a página Sobre nós mostra só os autores com perfil preenchido', async ({ page }) => {
   await page.goto('/sobre');

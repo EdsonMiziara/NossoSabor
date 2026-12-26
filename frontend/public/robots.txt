@@ -2,5 +2,8 @@ User-agent: *
 Disallow: /painel
 Disallow: /entrar
 Disallow: /criar-conta
+Disallow: /esqueci-a-senha
+Disallow: /nova-senha
+Disallow: /confirmar-email
 
 Sitemap: https://nossosabor.edsonmiziara.com/sitemap.xml

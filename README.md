@@ -40,7 +40,10 @@ As duas viram respostas HTTP padronizadas (RFC 9457).
 
 **Segurança**
 - Login JWT, com tentativas limitadas a 5 por minuto por IP. Sair ou trocar a senha encerra as sessões abertas em todos os aparelhos
-- O cadastro público só cria usuários comuns e aceita 10 tentativas por hora por IP. Ele não confirma e-mails: antes de dar uma permissão, confira com a pessoa se a conta é dela
+- O cadastro público só cria usuários comuns e aceita 10 tentativas por hora por IP
+- Confirmar o e-mail não é obrigatório para entrar, mas é para receber uma permissão. Com o envio de e-mails desligado, essa regra não vale: confira com a pessoa se a conta é dela
+- Os links de confirmação (24 horas) e de nova senha (1 hora) valem uma vez, e o banco só guarda o hash do código. "Esqueci minha senha" responde igual quando a conta não existe. Pedidos de e-mail: 10 por hora por IP
+- Uma troca de e-mail só vale depois de aberto o link enviado ao endereço novo, e o antigo recebe um aviso
 - O papel é lido do banco a cada pedido, então tirar uma permissão ou bloquear uma conta vale na hora
 - Os autores de `Seed:Users` só são criados com o banco sem nenhuma conta
 - Upload valida o formato pelos *magic bytes* (não confia no Content-Type) e limita o tamanho a 5 MB. O Cloudinary remove o GPS antes de guardar a foto
@@ -66,6 +69,8 @@ início em que o site ainda não tem um. Depois disso a configuração não muda
 | `POST` | `/api/auth/register` | – |
 | `GET` `PUT` | `/api/auth/me` (o próprio perfil) | ✅ |
 | `POST` | `/api/auth/change-email` (devolve um token novo) | ✅ |
+| `POST` | `/api/auth/resend-confirmation` | ✅ |
+| `POST` | `/api/auth/confirm-email` · `/api/auth/forgot-password` · `/api/auth/reset-password` | – |
 | `GET` | `/api/accounts?search=&role=&page=&pageSize=` | superadmin |
 | `PUT` | `/api/accounts/{id}/role` · `/api/accounts/{id}/blocked` | superadmin |
 | `GET` | `/api/authors` | – |
@@ -101,7 +106,7 @@ npm start
 Configuração de desenvolvimento: copie `backend/src/NossoSabor.Api/appsettings.Development.example.json` para
 `appsettings.Development.json` (que não vai para o GitHub) e preencha a chave JWT, os e-mails e a senha de teste.
 
-Sem mais nada, as fotos vão para `wwwroot/uploads`, e o aviso à Vercel e a busca de coordenadas ficam desligados.
+Sem mais nada, as fotos vão para `wwwroot/uploads`, e o aviso à Vercel, a busca de coordenadas e o envio de e-mails ficam desligados.
 Para testar com os serviços de verdade, preencha as chaves no mesmo arquivo:
 
 | Seção | Para quê |
@@ -109,6 +114,7 @@ Para testar com os serviços de verdade, preencha as chaves no mesmo arquivo:
 | `Storage` | `Provider: "Cloudinary"` e `Cloudinary: { CloudName, ApiKey, ApiSecret }` guardam as fotos no Cloudinary |
 | `SitePublishing` | `DeployHookUrl` pede para a Vercel refazer o site a cada gravação. O endereço é segredo |
 | `Geocoding` | `BaseUrl: "https://nominatim.openstreetmap.org"` busca as coordenadas pelo endereço. Leia antes as [regras de uso](https://operations.osmfoundation.org/policies/nominatim/): no máximo 1 consulta por segundo (a API já respeita), créditos ao OpenStreetMap no mapa e sem consultas em massa |
+| `Email` | `ApiKey`, `From` e `SiteUrl` enviam os links de confirmação e de nova senha pelo [Resend](https://resend.com). A chave é segredo |
 
 **Testes**
 
@@ -146,6 +152,7 @@ Navegador ──► Vercel (Angular) ──HTTPS + JWT──► Azure App Servic
 | Vercel (site) | Hobby | só para uso não comercial |
 | App Service Linux (API) | F1 | 60 minutos de CPU e 165 MB de saída por dia |
 | Cloudinary (fotos) | Free | 25 créditos por mês, sem cartão |
+| Resend (e-mails) | Free | 100 e-mails por dia e 3.000 por mês |
 | Azure SQL serverless | oferta gratuita | 100 mil vCore-segundos por mês e 32 GB; se passar, o banco pausa até o mês seguinte, sem cobrar |
 | GitHub Actions | repositório público | sem custo |
 
@@ -233,6 +240,20 @@ Senão o navegador bloqueia as chamadas à API (CORS). Teste o site por esse end
 3. Espere a Vercel marcar o domínio como válido e abra o site.
 
 Para desfazer, volte o CNAME para `edsonmiziara.github.io`. Isso funciona enquanto a `main` ainda tiver o site antigo.
+
+### Envio de e-mails (opcional)
+
+Sem isto o site funciona, mas não confirma e-mails nem recupera senhas.
+
+1. Crie uma conta gratuita em [resend.com](https://resend.com) e, em *Domains*, adicione `nossosabor.edsonmiziara.com`.
+2. Clique em **Sign in to Cloudflare** para o Resend criar os registros de DNS, ou copie os que ele mostrar para o Cloudflare.
+   São só registros novos (`send.nossosabor` e `resend._domainkey.nossosabor`): não mude o CNAME `nossosabor` nem os MX do domínio principal.
+3. Com o domínio *Verified*, crie uma chave em *API Keys* com a permissão **Sending access**, só para este domínio.
+4. No Portal do Azure, abra o App Service › *Settings › Environment variables* e adicione `Email__From`
+   (`Nosso Sabor <conta@nossosabor.edsonmiziara.com>`), `Email__SiteUrl` (`https://nossosabor.edsonmiziara.com`) e `Email__ApiKey` (a chave).
+   Clique em *Apply*: a API reinicia já enviando.
+
+Se rodar o Bicep de novo, preencha antes `$env:RESEND_API_KEY`. Vazia, ela apaga a chave e desliga o envio.
 
 ### 6. Ligar o deploy automático da API
 

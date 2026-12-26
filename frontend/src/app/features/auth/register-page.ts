@@ -3,9 +3,8 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { Router, RouterLink } from '@angular/router';
 import { problemMessage } from '../../core/api/problem';
 import { AuthStore } from '../../core/auth/auth-store';
+import { MIN_PASSWORD_LENGTH } from '../../core/auth/password-rules';
 import { ToastService } from '../../core/toast/toast-service';
-
-const MIN_PASSWORD_LENGTH = 8;
 
 @Component({
   selector: 'app-register-page',

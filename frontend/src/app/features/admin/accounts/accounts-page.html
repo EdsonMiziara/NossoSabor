@@ -62,6 +62,9 @@
             <div class="info">
               <strong>{{ a.displayName }}</strong>
               <span class="muted">{{ a.email }}</span>
+              @if (a.emailConfirmed === false) {
+                <small class="muted">E-mail não confirmado</small>
+              }
               <small class="muted">Desde {{ a.createdAt | date: 'dd/MM/y' }}</small>
             </div>
 

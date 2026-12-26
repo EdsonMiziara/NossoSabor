@@ -67,7 +67,9 @@ export class AccountsPage {
     const warning =
       role === 'member'
         ? 'A pessoa perde o acesso ao painel na hora.'
-        : 'O site não confirma e-mails no cadastro. Confira com a pessoa se esta conta é mesmo dela.';
+        : account.emailConfirmed
+          ? 'A permissão vale na hora.'
+          : 'Esta pessoa ainda não confirmou o e-mail. Confira se a conta é mesmo dela.';
     const question = `Mudar ${account.displayName} (${account.email}) de ${roleLabel(account.role)} para ${roleLabel(role)}?`;
     if (!confirm(`${question}\n\n${warning}`)) return;
 
